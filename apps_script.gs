@@ -7,7 +7,7 @@ function doPost(e) {
   if (KEY && d.key !== KEY) return ContentService.createTextOutput('sai ma khoa');
   const it = DriveApp.getFoldersByName(FOLDER);
   const folder = it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);
-  const name = ((d.ct || 'Chua co ten cong trinh') + ' - ' + (d.ten || 'Xuong') + ' - ' + d.id)
+  const name = ((d.ct || 'Chua co ten cong trinh') + ' - ' + (d.ten || 'Hang muc') + ' - ' + d.id)
     .replace(/[\\\/:*?"<>|]/g, '_') + '.json';
   const body = JSON.stringify(d.data, null, 1);
   let file = null;
