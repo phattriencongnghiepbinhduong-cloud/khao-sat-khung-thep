@@ -98,7 +98,7 @@ pre{max-height:240px;overflow:auto;background:var(--card);padding:10px;border-ra
  <button id="bNew">+ Hạng mục</button>
  <button id="bExp">Xuất</button>
  <span class="stat" id="st">Đang mở…</span>
- <button id="bDrive">Drive</button><button id="bHide">Ẩn hình</button>
+ <button id="bOpen">Mở file</button><button id="bDrive">Drive</button><button id="bHide">Ẩn hình</button>
 </div>
 <div class="wrap">
 <h1 id="ttl">Khảo sát khung thép</h1>
@@ -537,9 +537,12 @@ $('#bDrive').addEventListener('click',()=>{const p=pending().length;dlg(`<b>Đ�
 <label class="hint" style="display:block;margin-top:8px">Mã khoá</label><input id="dKey" value="${esc(DRV.key||'')}" placeholder="vd ks2026">
 <p class="hint" style="margin:8px 0">${DRV.last?'Lần đẩy gần nhất: '+hhmm(DRV.last)+'. ':''}${p?p+' hạng mục đang chờ đẩy.':'Không có hạng mục nào chờ.'} ${navigator.onLine?'Đang có mạng.':'Đang không có mạng.'}</p>
 <div class="grp">Mở lại hạng mục từ file</div><p class="hint" style="margin:0 0 6px">Chọn file .json trong thư mục Khao sat iPad (qua app Tệp → Google Drive) để xem lại hoặc sửa tiếp trên iPad này.</p><input type="file" id="dFile" accept=".json,application/json,text/plain" multiple style="height:auto;padding:8px"><div class="seg" style="margin-top:10px"><button class="pri" id="dOk">Lưu và đẩy ngay</button><button id="dAll">Đẩy lại tất cả</button><button data-x="1">Đóng</button></div>`);
- $('#dFile').onchange=async e=>{let n=0,last=null;for(const f of e.target.files){try{const o=JSON.parse(await f.text());const r=o&&o.data&&o.data.id?o.data:o;if(!r||!r.id||!r.k)continue;const i=L.findIndex(x=>x.id===r.id);if(i>=0)L[i]=r;else L.push(r);DRV.sent[r.id]=r.updated||0;last=r;n++}catch(_){}}saveDrv();if(last){saveLocal();use(last);$('#dlg').classList.remove('show');st('Đã mở '+n+' hạng mục từ file')}else st('File không đúng định dạng khảo sát')};
+ $('#dFile').onchange=e=>openFiles(e.target.files);
+ async function _unused(e){let n=0,last=null;for(const f of e.target.files){try{const o=JSON.parse(await f.text());const r=o&&o.data&&o.data.id?o.data:o;if(!r||!r.id||!r.k)continue;const i=L.findIndex(x=>x.id===r.id);if(i>=0)L[i]=r;else L.push(r);DRV.sent[r.id]=r.updated||0;last=r;n++}catch(_){}}saveDrv();if(last){saveLocal();use(last);$('#dlg').classList.remove('show');st('Đã mở '+n+' hạng mục từ file')}else st('File không đúng định dạng khảo sát')};
  $('#dOk').onclick=()=>{DRV.url=$('#dUrl').value.trim();DRV.key=$('#dKey').value.trim();saveDrv();$('#dlg').classList.remove('show');driveSync(true)};
  $('#dAll').onclick=()=>{DRV.url=$('#dUrl').value.trim();DRV.key=$('#dKey').value.trim();DRV.sent={};saveDrv();$('#dlg').classList.remove('show');driveSync(true)}});
+async function openFiles(fs){let n=0,last=null;for(const f of fs){try{const o=JSON.parse(await f.text());const r=o&&o.data&&o.data.id?o.data:o;if(!r||!r.id||!r.k)continue;const i=L.findIndex(x=>x.id===r.id);if(i>=0)L[i]=r;else L.push(r);DRV.sent[r.id]=r.updated||0;last=r;n++}catch(_){}}saveDrv();if(last){saveLocal();use(last);$('#dlg').classList.remove('show');st('Đã mở '+n+' hạng mục từ file')}else st('File không đúng định dạng khảo sát')}
+{const fi=document.createElement('input');fi.type='file';fi.accept='.json,application/json,text/plain';fi.multiple=true;fi.style.display='none';document.body.appendChild(fi);fi.onchange=()=>{openFiles(fi.files);fi.value=''};$('#bOpen').addEventListener('click',()=>fi.click())}
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 
