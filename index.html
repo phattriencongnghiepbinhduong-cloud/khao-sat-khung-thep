@@ -530,6 +530,12 @@ async function driveSync(force){if(drvBusy)return;const p=pending();if(!DRV.url)
  if(!p.length&&!force)return;drvBusy=true;let ok=0;
  for(const s of (force?L:p)){try{st('Đang đẩy lên Drive…');await fetch(DRV.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:DRV.key||'',id:s.id,ct:s.ct||'',ten:s.ten||'',ngay:s.ngay||'',updated:s.updated,data:s})});DRV.sent[s.id]=s.updated;ok++}catch(e){break}}
  drvBusy=false;if(ok){DRV.last=Date.now();saveDrv();st('Đã đẩy lên Drive '+hhmm(DRV.last))}else st('Chưa đẩy được lên Drive, sẽ thử lại')}
+let pulling=false,pulledAt=0;
+async function drivePull(force){if(pulling||!DRV.url||!navigator.onLine)return;if(!force&&Date.now()-pulledAt<60000)return;pulling=true;
+ try{const r=await fetch(DRV.url+(DRV.url.includes('?')?'&':'?')+'key='+encodeURIComponent(DRV.key||'')+'&t='+Date.now());const arr=await r.json();let n=0;
+  (Array.isArray(arr)?arr:[]).forEach(x=>{if(!x||!x.id||!x.k)return;const i=L.findIndex(y=>y.id===x.id);if(i<0){L.push(x);n++}else if((x.updated||0)>(L[i].updated||0)&&L[i]!==cur){L[i]=x;n++}DRV.sent[x.id]=Math.max(DRV.sent[x.id]||0,x.updated||0)});
+  pulledAt=Date.now();saveDrv();if(n){saveLocal();fillPick();st('Đã tải '+n+' hạng mục từ Drive')}}catch(e){}pulling=false}
+['#ctp','#pick'].forEach(q=>{const el=$(q);['focus','pointerdown'].forEach(ev=>el.addEventListener(ev,()=>drivePull()))});addEventListener('online',()=>drivePull(true));setTimeout(()=>drivePull(true),1500);
 setInterval(()=>driveSync(),20000);addEventListener('online',()=>driveSync());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')driveSync()});
 setTimeout(()=>driveSync(),3000);
 $('#bDrive').addEventListener('click',()=>{const p=pending().length;dlg(`<b>Đồng bộ Google Drive</b><p class="hint" style="margin:6px 0">Dán địa chỉ Apps Script (bắt đầu bằng https://script.google.com/…/exec) và mã khoá đã đặt trong script. Khi có mạng, mỗi hạng mục sửa xong sẽ tự đẩy lên thư mục "Khao sat iPad" trên Drive; không có mạng thì giữ trên iPad và đẩy sau.</p>
