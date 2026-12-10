@@ -92,13 +92,19 @@ pre{max-height:240px;overflow:auto;background:var(--card);padding:10px;border-ra
 .seg.mul{flex-wrap:wrap;gap:6px}.seg.mul button{height:auto;min-height:38px;padding:6px 10px;font-size:14px;text-align:left;line-height:1.3;white-space:normal}
 .tn{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr) 90px 18px 90px 44px;gap:8px 8px;align-items:center;margin-bottom:12px}.tn b{font-size:13px;color:var(--mut);text-align:center}.tn label{font-size:15px}.tn input{width:100%;text-align:center}.tn .sep{text-align:center;color:var(--mut)}.tn .u{font-size:13px;color:var(--mut)}
 .mnadd{display:flex;gap:6px;margin:6px 0 4px}.mnadd input{flex:1;min-width:0;height:38px;font-size:14px}.mnadd button{height:38px;padding:0 12px;font-size:14px;font-weight:700}.mdel{margin-left:8px;font-weight:800;opacity:.7;padding:0 4px}
+#rpt{display:none}#rpt.show{display:block;position:fixed;inset:0;z-index:50;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}
+.rbar{position:sticky;top:0;background:#fff;display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid #ddd;flex-wrap:wrap}.rbar .hint{flex:1;min-width:240px;font-size:12px}
+.rbody{max-width:900px;margin:0 auto;padding:16px 20px 60px;color:#101418;font-size:13px}.rbody h1{font-size:22px;margin:4px 0 10px;text-align:center;text-transform:uppercase}.rbody h2{font-size:16px;margin:18px 0 8px;border-bottom:2px solid #101418;padding-bottom:3px}.rbody h3{font-size:14px;margin:12px 0 6px}
+.rh,.rt{width:100%;border-collapse:collapse;margin-bottom:8px}.rh td,.rt td,.rt th{border:1px solid #bbb;padding:4px 7px;vertical-align:top;text-align:left}.rt th{background:#f1f2f4}.rt td:first-child,.rh td:first-child{width:48%}.rt td:last-child{width:90px;color:#555}
+.rf{border:1px solid #ccc;border-radius:6px;margin:8px 0;padding:6px;break-inside:avoid}.rf p{margin:0 0 4px;font-weight:700}.rp{line-height:1.55}
+@media print{body.rpt-on>*:not(#rpt){display:none!important}body.rpt-on #rpt{position:static;overflow:visible}.rbar{display:none}.rbody{padding:0;max-width:none}.pb{break-before:page}@page{size:A4;margin:14mm}}
 </style></head><body>
 <div class="bar">
  <select id="ctp" aria-label="Chọn công trình"></select><select id="pick" aria-label="Chọn hạng mục"></select>
  <button id="bNew">+ Hạng mục</button>
  <button id="bExp">Xuất</button>
  <span class="stat" id="st">Đang mở…</span>
- <button id="bOpen">Mở file</button><button id="bDrive">Drive</button><button id="bHide">Ẩn hình</button>
+ <button id="bRpt">Báo cáo</button><button id="bOpen">Mở file</button><button id="bDrive">Drive</button><button id="bHide">Ẩn hình</button>
 </div>
 <div class="wrap">
 <h1 id="ttl">Khảo sát khung thép</h1>
@@ -550,6 +556,25 @@ $('#bDrive').addEventListener('click',()=>{const p=pending().length;dlg(`<b>Đ�
 async function openFiles(fs){let n=0,last=null;for(const f of fs){try{const o=JSON.parse(await f.text());const r=o&&o.data&&o.data.id?o.data:o;if(!r||!r.id||!r.k)continue;const i=L.findIndex(x=>x.id===r.id);if(i>=0)L[i]=r;else L.push(r);DRV.sent[r.id]=r.updated||0;last=r;n++}catch(_){}}saveDrv();if(last){saveLocal();use(last);$('#dlg').classList.remove('show');st('Đã mở '+n+' hạng mục từ file')}else st('File không đúng định dạng khảo sát')}
 {const fi=document.createElement('input');fi.type='file';fi.accept='.json,application/json,text/plain';fi.multiple=true;fi.style.display='none';document.body.appendChild(fi);fi.onchange=()=>{openFiles(fi.files);fi.value=''};$('#bOpen').addEventListener('click',()=>fi.click())}
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// ---------- báo cáo in / PDF
+function rptSvg(fn,w,h){const box=document.createElement('div');box.style.cssText=`position:absolute;left:-10000px;top:0;width:${w}px;height:${h}px`;const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width',w);sv.setAttribute('height',h);sv.style.cssText=`width:${w}px;height:${h}px;display:block`;box.appendChild(sv);document.body.appendChild(box);try{fn(sv)}catch(e){}sv.setAttribute('viewBox',`0 0 ${w} ${h}`);sv.removeAttribute('width');sv.removeAttribute('height');sv.style.cssText='width:100%;height:auto;display:block';const out=sv.outerHTML;box.remove();return out}
+function rptRows(){const rows=[];const tmp=document.createElement('div');PAN.forEach(P=>{const items=[];P.p.forEach(id=>{try{tmp.innerHTML=secBody(id)}catch(e){tmp.innerHTML=''}const seen=new Set();tmp.querySelectorAll('[data-src]').forEach(b=>{const k=b.dataset.src;if(seen.has(k))return;seen.add(k);let v=get(cur,k);if(Array.isArray(v))v=v.join('; ');v=v==null?'':String(v).trim();if(!v)return;const f=b.closest('.f,.mblk,.tn');let lab=f?.querySelector('label')?.textContent||k;if(b.closest('.tn')){lab=b.closest('.tn')&&b.previousElementSibling?.tagName==='LABEL'?b.previousElementSibling.textContent+' (từ)':((b.previousElementSibling?.previousElementSibling?.previousElementSibling)?.textContent||'')+' (đến)'}const blk=b.closest('.mblk')?.querySelector('.mh')?.childNodes[0]?.textContent?.trim();const s=cur.src[k]||'';items.push([(blk&&!lab.startsWith(blk)?blk+' · ':'')+lab.replace(/\s+/g,' ').trim(),v,s==='Đ'?'Đo':s==='Ư'?'Ước lượng':s==='K'?'Không xác định':''])})});if(items.length)rows.push([P.t,items])});return rows}
+function buildReport(){const g=geom();if(!g.W){st('Chưa có số liệu khung để lập báo cáo');return}
+ const topZ=g=>Math.max(...g.R.map(r=>r[1]),...cmList(g).map(c=>c.t),...floors(g).map(f=>f.z+1))||1;const oldSC=window.SC,W=900,H=360,gh=geomH(),sc=Math.min((W-60)/g.W,(H-80)/topZ(g),(H-80)/topZ(gh));window.SC=()=>sc;
+ const fCat=rptSvg(s=>drawCat(s,g),W,H),fHoi=rptSvg(s=>drawHoi(s,gh),W,H);window.SC=oldSC;
+ const f3=rptSvg(s=>draw3d(s,g),W,520);
+ let fPlan='';{const o=$('#sp');o.id='sp_o';fPlan=rptSvg(s=>{s.id='sp';plan(g)},W,300);o.id='sp'}
+ draw();
+ const R=rptRows(),ht=htReport(),esc2=t=>esc(t).replace(/\n/g,'<br>');
+ const head=`<h1>Biên bản khảo sát hiện trường</h1><table class="rh"><tr><td>Công trình</td><td><b>${esc(cur.ct||'')}</b></td></tr><tr><td>Hạng mục</td><td><b>${esc(cur.ten||'')}</b></td></tr><tr><td>Ngày khảo sát</td><td>${esc(cur.ngay||'')}</td></tr><tr><td>Kích thước</td><td>Rộng ${fmt(g.W)} m${bays().length?' · Dài '+fmt(bays().reduce((a,c)=>a+c,0))+' m · '+(bays().length+1)+' trục':''}</td></tr></table>`;
+ const figs=`<h2>1. Hình vẽ</h2><div class="rf"><p>Mặt cắt khung điển hình</p>${fCat}</div><div class="rf"><p>Mặt đứng đầu hồi</p>${fHoi}</div><div class="rf pb"><p>Mô hình 3D</p>${f3}</div><div class="rf"><p>Mặt bằng trục, giằng</p>${fPlan}</div>`;
+ const tabs=`<h2>2. Số liệu khảo sát</h2>`+R.map(([t,it],i)=>`<h3>2.${i+1}. ${esc(t)}</h3><table class="rt"><tr><th>Hạng mục</th><th>Giá trị</th><th>Nguồn</th></tr>${it.map(([a,b,c])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</table>`).join('');
+ const htm=`<h2>3. Hiện trạng</h2><p class="rp">${esc2(ht)}</p>`;
+ let r=$('#rpt');if(!r){r=document.createElement('div');r.id='rpt';document.body.appendChild(r)}
+ r.innerHTML=`<div class="rbar"><button id="rPrint" class="pri">In / Lưu PDF</button><button id="rClose">Đóng</button><span class="hint">Trên iPad: bấm In / Lưu PDF, rồi chụm hai ngón ra trên bản xem trước để có PDF và bấm Chia sẻ → Lưu vào Tệp hoặc Google Drive.</span></div><div class="rbody">${head}${figs}${tabs}${htm}</div>`;
+ r.classList.add('show');document.body.classList.add('rpt-on');$('#rClose').onclick=()=>{r.classList.remove('show');document.body.classList.remove('rpt-on')};$('#rPrint').onclick=()=>{const t=document.title;document.title=((cur.ct?cur.ct+' - ':'')+(cur.ten||'Bao cao')).replace(/[\\/:*?"<>|]/g,'_');window.print();setTimeout(()=>document.title=t,1500)};scrollTo(0,0)}
+$('#bRpt').addEventListener('click',buildReport);
 
 
 }
