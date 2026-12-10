@@ -563,7 +563,7 @@ function rptRows(){const rows=[];const tmp=document.createElement('div');PAN.for
 function buildReport(){const g=geom();if(!g.W){st('Chưa có số liệu khung để lập báo cáo');return}
  const topZ=g=>Math.max(...g.R.map(r=>r[1]),...cmList(g).map(c=>c.t),...floors(g).map(f=>f.z+1))||1;const oldSC=window.SC,W=760,H=330,gh=geomH(),sc=Math.min((W-60)/g.W,(H-80)/topZ(g),(H-80)/topZ(gh));window.SC=()=>sc;
  const fCat=rptSvg(s=>drawCat(s,g),W,H),fHoi=rptSvg(s=>drawHoi(s,gh),W,H);window.SC=oldSC;
- const f3=rptSvg(s=>{window.BAYOFF=0.45;try{draw3d(s,g)}finally{window.BAYOFF=0}},W,460);
+ const f3=rptSvg(s=>{window.BAYOFF=-0.55;try{draw3d(s,g)}finally{window.BAYOFF=0}},W,460);
  let fPlan='';{const o=$('#sp');o.id='sp_o';fPlan=rptSvg(s=>{s.id='sp';plan(g)},W,260);o.id='sp'}
  draw();
  const R=rptRows(),ht=htReport(),esc2=t=>esc(t).replace(/\n/g,'<br>');
