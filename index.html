@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#101418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Khảo sát">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khảo sát khung thép</title>
+<meta name="claude:search" content="Công cụ nhập số liệu khảo sát hiện trường nhà xưởng thép trên máy tính bảng. Chọn loại khung (một, hai, ba nhịp hoặc nhiều nhịp, hoặc mẫu tự lưu), nhập nhịp, bước khung, chiều cao, rồi mặt cắt ngang, mặt đứng đầu hồi, mặt bằng trục và hình 3D xoay được tự vẽ lại. Có các kiểu mái nối, mái lệch, nhiều nóc, nóc gió. Các mục tiết diện, liên kết, giằng, tải trọng thu gọn, mỗi số liệu có nút nguồn đo, ước lượng hay không xác định. Giống một sổ khảo sát hiện trường dạng biểu mẫu.">
+
+<style>
+/* VOICE: field notebook, calm, exact; numbers first.
+   IDEA: the engineer's site sketch – a frame cross-section that redraws as you measure.
+   PICTURE: live SVG cross-section + axis plan at top, dimensions on the drawing.
+   COLOUR and TYPE: white, ink #101418, warm yellow #ffd84a only on the frame being drawn, slate; Manrope.
+   LAYOUT: one calm column, sticky toolbar, collapsible sections, 44px targets. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6670,#9aa6b2);--line:light-dark(#dfe3e8,#2a323b);--card:light-dark(#f6f7f9,#171d24);--acc:#ffd84a;--acc2:light-dark(#8a6d00,#ffd84a);--ok:light-dark(#1d7a46,#5fd08f);--warn:light-dark(#a1430b,#ffa26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1400px;margin:0 auto;padding:0 max(3vw,14px) 80px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(3vw,14px);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar select{flex:1 1 180px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.08;margin:18px 0 4px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 12px;font-size:15px}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input,select,textarea{min-height:42px;width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+textarea{min-height:88px}
+.fig{position:relative;height:clamp(230px,38vw,330px);background:var(--card);border-radius:14px;margin:8px 0}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.plan{height:120px}
+.tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0 4px}
+.tpl button{height:auto;padding:8px;text-align:left;display:grid;gap:2px}
+.tpl button b{font-size:15px}.tpl button span{font-size:13px;color:var(--mut)}
+.tpl button.on{border:2px solid var(--ink);background:var(--bg)}
+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:14px 0;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:19px;min-height:52px}
+summary::-webkit-details-marker{display:none}
+summary small{margin-left:auto;font-weight:600;font-size:13px;color:var(--mut)}
+summary::after{content:"+";font-size:24px;margin-left:10px;color:var(--mut)}details[open]>summary::after{content:"–"}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:4px 8px;margin:0 0 12px;align-items:end}
+.f label{grid-column:1/-1;font-size:14px;color:var(--mut);font-weight:600}
+.f .in{display:flex;align-items:center;gap:6px}.f .u{font-size:13px;color:var(--mut);white-space:nowrap}
+.src{width:58px;padding:0;font-weight:700;font-size:13px;line-height:1.1;color:var(--mut)}
+.orow{display:grid;grid-template-columns:122px minmax(0,1fr);gap:4px 14px;align-items:start;padding:10px 0 0;border-top:1px dashed var(--line)}.orow .tgl{width:100%;margin-top:22px;font-weight:700}.tgl.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.orow .grid2{gap:0 14px}.cmp .f.n input{width:64px}.cmp .f label{font-size:13px}.orow .tgl{font-size:14px;padding:0 4px;white-space:nowrap}.cmp .f.n{margin-right:0}
+.mblk{border:1px solid var(--line);border-radius:12px;padding:8px 12px 0;margin:0 0 10px}.mh{margin:0 0 8px;font-weight:700}.mh span{font-weight:500;font-size:13px;color:var(--mut)}
+.sec{grid-template-columns:max-content 58px;display:grid;justify-content:start}.sec>label{width:0;min-width:100%;white-space:nowrap}.secw{display:flex;gap:4px;flex-wrap:nowrap}.sc{display:grid;gap:2px}.sc small{font-size:12px;color:var(--mut);font-weight:600;text-align:center}.sc input{width:56px;padding:0 4px;text-align:center}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 16px}.kh{margin:0 0 6px;font-weight:700;font-size:14px}.kgrid .f.n{display:grid;grid-template-columns:minmax(0,1fr) 58px;margin-right:0}.kgrid .f.n input.w2{width:100%}.kgrid .f.n .in{min-width:0}.kgrid .f label{font-size:13px}.kgrid .sc input{width:38px;padding:0 2px}.kgrid .secw{gap:3px}.kgrid .sec{grid-template-columns:max-content 48px;gap:0 4px}.kgrid .src{width:48px;font-size:12px}.kgrid .f.n{grid-template-columns:minmax(0,1fr) 48px}.kgrid{gap:0 12px}
+#srcPop{position:fixed;z-index:20;display:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #0004;padding:6px;gap:6px;flex-direction:column;min-width:200px}#srcPop.show{display:flex}#srcPop button{text-align:left;font-size:16px;font-weight:600;display:flex;gap:10px;align-items:center;min-height:46px}#srcPop i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;font-weight:800}#srcPop button.on{border:2px solid var(--ink)}
+.src[data-v="Đ"]{background:var(--ok);color:#fff;border-color:var(--ok)}
+.src[data-v="Ư"]{background:var(--acc);color:#101418;border-color:var(--acc)}
+.src[data-v="K"]{background:var(--warn);color:#fff;border-color:var(--warn)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:0 0 auto;min-width:60px}
+.f.n{display:inline-grid;grid-template-columns:auto 58px;width:auto;margin-right:18px;vertical-align:top}.f.n label{max-width:230px}.f.n input{width:110px}.f.n input.w2{width:230px}.f.n input.w3{width:160px}
+.f.s{display:inline-grid;grid-template-columns:auto 58px;margin-right:18px;vertical-align:top}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.grid2{display:flex;flex-wrap:wrap;gap:0 18px;align-items:end}.grid2>.f{flex:1 1 280px}.grid2>.f.n,.grid2>.f.s{flex:0 0 auto}
+.two{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:20px;align-items:start}
+.side{position:sticky;top:calc(var(--bh,64px) + 8px);max-height:calc(100vh - var(--bh,64px) - 16px);overflow:auto;overscroll-behavior:contain}
+.side .views{grid-template-columns:minmax(0,1fr)}@media(orientation:landscape){.side .views .fig{height:max(150px,22vh)}.side .views .wide{height:max(200px,33vh)}}@media(orientation:portrait){.side .views .fig{height:auto;aspect-ratio:16/10;min-height:150px}.side .views .wide{height:auto;aspect-ratio:4/3;min-height:200px}}.side .plan{height:100px;margin-top:8px}
+.main .legend{margin-top:8px}
+@media(max-width:720px){.two{display:block}.side{position:static;max-height:none;overflow:visible}}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:8px;margin:8px 0}.views .fig{margin:0;height:clamp(240px,34vw,300px)}.views .wide{grid-column:1/-1;height:clamp(240px,42vw,380px)}.r3w{position:absolute;right:8px;top:6px;display:flex;gap:6px}.r3w button{min-height:40px;font-size:14px;background:var(--bg);padding:0 10px}.d3.lk{touch-action:auto;cursor:default}.chips button{min-width:48px;padding:0 10px}.ovb{border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px;margin:12px 0}.ovb .grp{border:0;margin-top:6px}.segd button{display:grid;gap:2px;text-align:left;height:auto;padding:8px 12px;flex:1 1 210px;align-content:start}.segd button b{font-size:18px}.segd button span{font-size:13px;line-height:1.35;color:var(--mut);font-weight:500}.segd button.on span{color:inherit;opacity:.85}
+.f.miss input,.f.miss textarea,.f.miss .seg button{border-color:var(--warn);border-width:2px}.f.miss label{color:var(--warn)}
+.ph small.full{color:var(--ok);font-weight:700}
+.dlg>div.wideD{max-width:640px;max-height:90vh;overflow:auto}.dwrap{position:relative}.dnat{position:absolute;left:0;top:0;width:160px;height:100%;opacity:0;cursor:pointer}.mw{position:relative;display:grid}.mw>button:first-child{padding-right:44px}.mx{position:absolute;right:4px;top:4px;min-height:36px;width:36px;padding:0;font-size:20px;line-height:1;border-radius:8px}.mx.cf{width:auto;padding:0 8px;font-size:13px;background:var(--warn);color:#fff;border-color:var(--warn)}.cap{position:absolute;left:12px;top:8px;font-size:13px;font-weight:700;color:var(--mut)}.fig{user-select:none;-webkit-user-select:none}.d3{touch-action:none;cursor:grab}
+.steps{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.steps button{flex:none;min-height:40px;padding:0 12px;font-size:15px}.steps button small{color:var(--mut);font-size:12px;margin-left:4px}
+.steps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.steps button.on small{color:inherit;opacity:.7}
+.pan{border-top:1px solid var(--line)}.pan:last-child{border-bottom:1px solid var(--line)}
+.ph{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:0;border-radius:0;background:none;padding:14px 4px;min-height:60px}
+.ph span{display:grid;flex:1}.pb .nav2 button{flex:0 1 auto;padding:0 20px}.ph b{font-size:19px}.ph em{font-style:normal;font-size:13px;color:var(--mut)}.ph small{font-size:13px;color:var(--mut);white-space:nowrap}
+.ph::after{content:"+";font-size:26px;color:var(--mut);margin-left:6px}.pan.open .ph::after{content:"–"}.pan.open .ph{background:var(--card)}
+.pb{padding:12px 2px 22px}.sub3{font-size:16px;margin:18px 0 10px;padding-top:10px;border-top:1px dashed var(--line)}.sub3:first-child{border:0;padding:0;margin-top:4px}.nav2{display:flex;justify-content:space-between;gap:8px;margin:22px 0 0}.nav2 button{flex:0 1 220px}
+.hideFig .views,.hideFig #fp,.hideFig .legend{display:none}
+.grp{font-weight:800;font-size:15px;margin:14px 0 8px;padding-top:8px;border-top:1px dashed var(--line)}
+.hint{font-size:13px;color:var(--mut);margin:-6px 0 12px}
+.ok{color:var(--ok)}.bad{color:var(--warn)}
+.stat{font-size:13px;color:var(--mut)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:4px 0 0}
+.legend i{display:inline-block;width:22px;height:22px;border-radius:6px;vertical-align:middle;margin-right:4px;text-align:center;font-style:normal;font-weight:800;line-height:22px}
+.dlg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.dlg.show{display:flex}.dlg>div{background:var(--bg);border-radius:14px;padding:18px;max-width:420px;width:100%}
+pre{max-height:240px;overflow:auto;background:var(--card);padding:10px;border-radius:10px;font-size:12px}
+.seg.bays{flex-wrap:wrap;gap:6px}.seg.bays button{min-width:56px;padding:0 8px;height:38px;font-size:14px}
+.seg.mul{flex-wrap:wrap;gap:6px}.seg.mul button{height:auto;min-height:38px;padding:6px 10px;font-size:14px;text-align:left;line-height:1.3;white-space:normal}
+.tn{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr) 90px 18px 90px 44px;gap:8px 8px;align-items:center;margin-bottom:12px}.tn b{font-size:13px;color:var(--mut);text-align:center}.tn label{font-size:15px}.tn input{width:100%;text-align:center}.tn .sep{text-align:center;color:var(--mut)}.tn .u{font-size:13px;color:var(--mut)}
+.mnadd{display:flex;gap:6px;margin:6px 0 4px}.mnadd input{flex:1;min-width:0;height:38px;font-size:14px}.mnadd button{height:38px;padding:0 12px;font-size:14px;font-weight:700}.mdel{margin-left:8px;font-weight:800;opacity:.7;padding:0 4px}
+</style></head><body>
+<div class="bar">
+ <select id="ctp" aria-label="Chọn công trình"></select><select id="pick" aria-label="Chọn xưởng"></select>
+ <button id="bNew">+ Xưởng</button>
+ <button id="bExp">Xuất</button>
+ <span class="stat" id="st">Đang mở…</span>
+ <button id="bDrive">Drive</button><button id="bHide">Ẩn hình</button>
+</div>
+<div class="wrap">
+<h1 id="ttl">Khảo sát khung thép</h1>
+<p class="sub">Chọn loại khung, nhập nhịp, bước khung và chiều cao. Bản vẽ tự cập nhật. Các mục còn lại mở khi cần. Dữ liệu tự lưu.</p>
+<div class="two"><aside class="side" id="side"><div class="views"><div class="fig" id="fx"><svg id="sx" role="img" aria-label="Mặt cắt khung"></svg><span class="cap">Mặt cắt khung</span></div><div class="fig" id="fh"><svg id="sh" role="img" aria-label="Mặt đứng đầu hồi"></svg><span class="cap">Mặt đứng đầu hồi trục 1</span></div><div class="fig d3 wide" id="f3"><svg id="s3" role="img" aria-label="3D sơ bộ"></svg><span class="cap">3D · chạm khung để sửa</span><span class="r3w"><button type="button" id="b3l">Mở xoay</button><button type="button" id="b3r">↺ Góc đầu</button></span></div></div>
+<div class="fig plan" id="fp"><svg id="sp" role="img" aria-label="Mặt bằng trục"></svg></div>
+</aside><main class="main"><div class="legend"><span>Nguồn số liệu, bấm nút bên phải ô để chọn:</span><span><i style="background:var(--ok);color:#fff">Đ</i>Đo thực tế</span><span><i style="background:var(--acc);color:#101418">Ư</i>Ước lượng</span><span><i style="background:var(--warn);color:#fff">K</i>Không xác định</span></div>
+<div id="form"></div></main></div>
+</div>
+<div class="dlg" id="dlg"><div id="dlgB"></div></div><div id="srcPop"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:null};
+const ABC=i=>String.fromCharCode(65+i);
+const fmt=n=>n==null?'?':(Math.round(n*100)/100).toString().replace('.',',');
+const TPL=[
+ {id:'n1',t:'1 nhịp',d:'không cột giữa',k:{n:1,spans:['30'],roof:'chung'}},
+ {id:'n2',t:'2 nhịp',d:'1 hàng cột giữa',k:{n:2,spans:['30','30'],roof:'chung'}},
+ {id:'n3',t:'3 nhịp',d:'2 hàng cột giữa',k:{n:3,spans:['24','24','24'],roof:'chung'}},
+ {id:'nr',t:'Nhiều nóc',d:'mỗi nhịp một nóc',k:{n:2,spans:['24','24'],roof:'moi'}},
+ {id:'nl',t:'Mái lệch',d:'dốc một phía',k:{n:1,spans:['20'],roof:'lech'}},
+ {id:'nl2',t:'Mái lệch 2 nhịp',d:'dốc một phía, cột giữa',k:{n:2,spans:['15','15'],roof:'lech'}},
+ {id:'nr3',t:'Nhiều nóc 3 nhịp',d:'răng cưa, máng xối trên cột',k:{n:3,spans:['20','20','20'],roof:'moi'}},
+ {id:'lt',t:'Nhà chính + mái nối phải',d:'mái nối thấp bên phải',k:{n:1,spans:['30'],roof:'chung',hL:'8',hR:'8',yN:'15',hN:'10',chT:'không',chP:'có',chPw:'10',chPh:'7',chPo:'5'}},
+ {id:'lt3',t:'Mái nối hai bên',d:'mái nối trái và phải',k:{n:1,spans:['30'],roof:'chung',hL:'8',hR:'8',yN:'15',hN:'10',chT:'có',chTw:'8',chTh:'7',chTo:'5',chP:'có',chPw:'8',chPh:'7',chPo:'5'}},
+ {id:'lt2',t:'2 nhịp + mái nối',d:'cột giữa, mái nối bên phải',k:{n:2,spans:['25','25'],roof:'chung',hL:'8',hR:'8',yN:'25',hN:'11',chT:'không',chP:'có',chPw:'10',chPh:'7',chPo:'5'}},
+ {id:'x4',t:'2 nhịp, nóc gió',d:'nóc trên cột giữa',k:{n:2,spans:['30','30'],roof:'chung',hL:'6,8',hR:'6,8',yN:'30',hN:'12,1',cm:'có',cmW:'6',cmH:'13,9',cmD:'1,8'}},
+ {id:'x6',t:'1 nhịp lớn, nóc gió',d:'không cột giữa',k:{n:1,spans:['56'],roof:'chung',hL:'10,3',hR:'10,3',yN:'28',hN:'14,3',cm:'có',cmW:'6',cmH:'16,3',cmD:'2'}},
+];
+const SRCS={'Đ':'Đo<br>thực tế','Ư':'Ước<br>lượng','K':'Không<br>xác định'};
+function srcPick(b){const P=document.getElementById('srcPop'),k=b.dataset.src,c=cur.src[k]||'';
+ const it=[['Đ','Đo thực tế','background:var(--ok);color:#fff'],['Ư','Ước lượng','background:var(--acc);color:#101418'],['K','Không xác định','background:var(--warn);color:#fff']];
+ P.innerHTML=it.map(([v,t,st])=>`<button type="button" data-sv="${v}" class="${c===v?'on':''}"><i style="${st}">${v}</i>${t}</button>`).join('')+`<button type="button" data-sv="" style="color:var(--mut)"><i style="border:1px solid var(--line)">–</i>Bỏ chọn</button>`;
+ P.classList.add('show');const r=b.getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;
+ P.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';P.style.top=(r.bottom+h+8<innerHeight?r.bottom+6:Math.max(8,r.top-h-6))+'px';
+ P.onclick=e=>{const x=e.target.closest('[data-sv]');if(!x)return;const n=x.dataset.sv;cur.src[k]=n;b.dataset.v=n;b.innerHTML=SRCS[n]||'Nguồn';P.classList.remove('show');touch(false)}}
+document.addEventListener('pointerdown',e=>{const P=document.getElementById('srcPop');if(P&&P.classList.contains('show')&&!P.contains(e.target)&&!e.target.closest('.src'))P.classList.remove('show')},true);
+const cap=t=>t?String(t)[0].toLocaleUpperCase('vi')+String(t).slice(1):t;
+const dmy=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+const DH={A:'Trống trải, không có hoặc rất ít vật cản cao không quá 1,5 m: bờ biển thoáng, mặt sông, hồ lớn, cánh đồng không có cây cao.',B:'Tương đối trống trải, có một số vật cản thưa thớt cao không quá 10 m: ngoại ô ít nhà, khu công nghiệp thưa, làng mạc, rừng thưa.',C:'Bị che chắn mạnh, nhiều vật cản sát nhau cao từ 10 m trở lên: trong thành phố, khu nhà xưởng dày đặc, rừng rậm.'};
+const blank=()=>({id:'s'+Date.now().toString(36),ten:'',ngay:dmy(new Date()),tpl:'n2',
+ k:{n:2,spans:['30','30'],roof:'chung',hL:'',hR:'',yN:'',hN:'',cm:'không',cmW:'',cmD:''},d:{buoc:''},keo:[],src:{},v:{},updated:Date.now()});
+// field: [key,label,type,unit/opts,placeholder]
+const MNOPT=[['Khung','Hệ khung kết cấu chưa có hiện tượng hư hại','Hệ khung kết cấu một số vị trí có biến dạng','Một số cột vị trí mép cánh (bản cánh) bị cong vênh, lượn sóng','Phần dưới cột gỉ nâu nhiều, lớp sơn chống gỉ bong mảng lớn','Bản đế, bu lông neo chân cột gỉ sét'],['Mái','Tôn mái có hiện tượng gỉ sét','Xà gồ xuống cấp, gỉ sét','Nước thấm từ mái và máng xối, làm gỉ kết cấu'],['Tường','Tường bao chưa có hiện tượng hư hại','Tường bao một số vị trí có hiện tượng ẩm mốc, bong tróc lớp sơn bảo vệ','Phần trên tường bao bong sơn, rêu mốc đen, vữa trát phồng và bong mảng','Tường bao có vết nứt','Chân trụ vỡ lớp vữa'],['Khác']];
+const mnAll=()=>MNOPT.map(([g,...os])=>[g,...os,...(((cur.v.htMNx||{})[g])||[])]);
+const SECS=[
+ {id:'ov',t:'Khung khác',custom:'ov'},
+ {id:'chung',t:'Thông tin chung',open:1,f:[['ct','Tên công trình','text','','Nhà máy ABC – giai đoạn 1'],['ten','Tên xưởng','text','','Xưởng 5'],['v.diachi','Vị trí / địa chỉ','text','',''],['ngay','Ngày khảo sát','date','','DD/MM/YYYY'],['v.namxd','Năm xây dựng','num','năm','2014'],['v.diahinh','Dạng địa hình gió (TCVN 2737:2023) – xét trong phạm vi quanh công trình theo hướng gió','segd',['A','B','C']],['v.kin','Nhà kín hay hở','seg',['kín','hở 1 phần','hở']]]},
+ {id:'khung',t:'Khung ngang',open:1,custom:'khung'},
+ {id:'doc',t:'Trục dọc (bước khung)',open:1,custom:'doc'},
+ {id:'td',t:'Tiết diện cột, kèo',custom:'td'},
+ {id:'lk',t:'Liên kết',f:[['v.chanBien','Chân cột biên','seg',['khớp','ngàm']],['v.blBien','Bulông chân cột biên','st','','4M24'],['v.chanGiua','Chân cột giữa','seg',['khớp','ngàm']],['v.blGiua','Bulông chân cột giữa','st','','4M22'],['v.dauGiua','Đầu cột giữa với kèo','seg',['khớp','cứng']],['v.keoCot','Kèo với cột biên','seg',['cứng','khớp']],['v.fly','Giằng chống xoắn cánh dưới kèo (fly brace)','seg',['có','không']],['v.flyB','Bước fly brace','num','m','1,4']]},
+ {id:'hoi',t:'Đầu hồi',f:[['v.hoiCm','Nóc gió ở khung đầu hồi','seg',['không','có']],['v.hoiKieu','Kiểu khung đầu hồi','seg',['cột hồi + dầm hồi','kèo như khung giữa','kèo + cột hồi chống gió']],['v.hoiN','Số cột đầu hồi (gồm 2 cột biên của khung)','num','cột','5'],['v.hoiKc','Bước cột đầu hồi từ trục A (để trống = chia đều theo số cột; không đều thì nhập dãy, vd 6, 7,5*4, 6)','text','m','7,5*4'],['v.hoiCot','','hoicot'],['v.hoiDau','Đầu cột hồi','seg',['đỡ dầm hồi','tựa kèo, chỉ chịu gió']],['v.hoiChan','Chân cột hồi','seg',['khớp','ngàm']],['v.cuaY','Cửa lớn đầu hồi: tâm cách trục A','num','m',''],['v.cuaW','Cửa lớn rộng','num','m',''],['v.cuaH','Cửa lớn cao','num','m',''],['v.hoiKhac','Hai đầu hồi khác nhau ở điểm nào','text','','']]},
+ {id:'giang',t:'Giằng, xà gồ, tường',f:[['v.gmKh','Giằng mái ở khoang (bấm chọn khoang)','bays'],['v.gmTd','Tiết diện giằng mái','st','','D18'],['v.gcKh','Giằng cột dọc nhà ở khoang (bấm chọn khoang)','bays'],['v.gcTd','Tiết diện giằng cột','st','','D18'],['v.chong','Giằng cột đuôi mái','st','','Hộp 200x100x2'],['v.xgm','Xà gồ mái','st','','Z200x62x68x20x2'],['v.xgmB','Bước xà gồ mái','num','m','1,4'],['v.xgt','Xà gồ tường','st','','C150x50x20x1,8'],['v.xgtB','Bước xà gồ tường','num','m','1,2'],['v.xgtLt','Xà gồ tường liên tục qua cột','seg',['có','không']],['v.tuongLoai','Tường bao','seg',['tường xây, phía trên tôn vách','toàn bộ tôn vách','toàn bộ tường xây']],['v.tuongCao','Chiều cao tường xây (từ cos nền)','num','m','3'],['v.tuongTruc','Tường xây ở trục','st','','A, D, đầu hồi']]},
+ {id:'tai',t:'Vật liệu, tải trọng',f:[['v.thep','Thép cột, kèo','seg',['Q345','SS400','CCT38','CCT34']],['v.thepPhu','Thép hộp, xà gồ, thanh phụ','seg',['Q345','CCT38','CCT34']],['v.hopT','Chiều dày thành hộp đo được','num','mm','2'],['v.ton','Tôn mái dày','num','mm','0,45'],['v.cachNhiet','Lớp cách nhiệt / trần','st','','PU 50'],['v.pin','Pin mặt trời','seg',['có','không']],['v.pinKg','Pin + khung đỡ','num','kg/m²','15'],['v.treo','Thiết bị treo dưới kèo','text','','ống gió 2 tuyến'],['v.cauTruc','Cầu trục / palăng','st','','không']]},
+ {id:'ht',t:'Hiện trạng, ghi chú',f:[['','a. Kích thước hình học','grp'],['v.htKt','Kích thước hình học hệ khung kết cấu','seg',['phù hợp với bản vẽ thiết kế','có sai khác so với bản vẽ','không có bản vẽ để đối chiếu']],['v.htKtGhi','Sai khác (nếu có)','area','','Cột trục A-5 lệch 20 mm so với bản vẽ'],['v.htKtAnh','Ảnh tổng thể công trình, kích thước hình học (số ảnh)','st','','Ả1–Ả4'],['','b. Trạng thái mặt ngoài','grp'],['v.htMN','Bấm chọn các hiện tượng gặp ở hiện trường (chọn nhiều)','multi',MNOPT],['v.htMatAnh','Ảnh trạng thái mặt ngoài (số ảnh)','st','','Ả5–Ả10'],['','c. Độ biến dạng võng, nghiêng','grp'],['v.htVongTt','Độ võng hệ dầm, kèo','seg',['chưa có hiện tượng võng','có võng']],['v.htVong','Độ võng đo được','area','','Trục 9, nhịp 1: 45 mm'],['v.htNghieng','Độ nghiêng cột đo được','area','','A-5: X +12 mm, Y −8 mm, H 6,8 m'],['v.htVongAnh','Ảnh quan trắc nghiêng, võng (số ảnh)','st','','Ả11–Ả14'],['','Kết quả thí nghiệm vật liệu (mục 6.2.2)','grp'],['','','tn'],['v.tnAnh','Ảnh kiểm tra vật liệu (số ảnh)','st','','Ả15–Ả18'],['','Câu văn báo cáo (tự ghép)','httxt'],['v.anh','Ghi chú khác','area','','']]},
+];
+let DLGF=null,MOVED=false;
+const setBH=()=>document.documentElement.style.setProperty('--bh',document.querySelector('.bar').offsetHeight+'px');setBH();addEventListener('resize',setBH);let MAU=[];try{MAU=JSON.parse(localStorage.getItem('ks-mau-v1')||'[]')}catch(e){}
+const allT=()=>[...TPL,...MAU];
+let L=[],cur=null,db=null,timer=null,dirty=false;
+const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+const put=(o,p,v)=>{const ks=p.split('.');let a=o;ks.slice(0,-1).forEach(k=>{if(a[k]==null)a[k]={};a=a[k]});a[ks.at(-1)]=v};
+function fld([k,lab,type,u,ph]){
+ const v=get(cur,k)??'',s=cur.src[k]||'';
+ let inp;
+ if(type==='segd')inp=`<div class="seg segd">${u.map(o=>`<button type="button" data-seg="${k}" data-o="${esc(o)}" class="${v===o?'on':''}"><b>${esc(o)}</b><span>${esc(DH[o]||'')}</span></button>`).join('')}</div>`;
+ else if(type==='hoicot')return hoiColBlock();
+ else if(type==='multi'){const sel=Array.isArray(v)?v:[];const cu=cur.v.htMNx||{};inp=`<div style="flex:1">${mnAll().map(([g,...os])=>`<p class="kh" style="margin:8px 0 4px">${g}</p><div class="seg mul">${os.map(o=>`<button type="button" data-mul="${k}" data-o="${esc(o)}" class="${sel.includes(o)?'on':''}">${esc(o)}${(cu[g]||[]).includes(o)?`<span class="mdel" data-mndel="${esc(g)}" data-o="${esc(o)}" title="Xoá">×</span>`:''}</button>`).join('')}</div><div class="mnadd"><input data-mnin="${esc(g)}" placeholder="Thêm ghi chú khác cho nhóm ${g.toLowerCase()}…"><button type="button" data-mnok="${esc(g)}">+ Thêm</button></div>`).join('')}</div>`}
+ else if(type==='tn')return `<div class="tn"><span></span><b>Từ</b><span></span><b>Đến</b><span></span>${[['tnThep','Cường độ chịu kéo thép khung kèo','400','510','MPa'],['tnBt','Cường độ chịu nén bê tông','25','27','MPa'],['tnSon','Chiều dày lớp sơn phủ','70','90','µm']].map(([b,l,a,c,u])=>`<label>${l}</label><input data-k="v.${b}Min" inputmode="decimal" placeholder="${a}" value="${esc(get(cur,'v.'+b+'Min')??'')}" data-src="v.${b}Min"><span class="sep">÷</span><input data-k="v.${b}Max" inputmode="decimal" placeholder="${c}" value="${esc(get(cur,'v.'+b+'Max')??'')}" data-src="v.${b}Max"><span class="u">${u}</span>`).join('')}</div>`;
+ else if(type==='grp')return `<div class="grp" style="flex-basis:100%">${esc(lab)}</div>`;
+ else if(type==='httxt')return `<div class="grp" style="flex-basis:100%">${esc(lab)}</div><div id="htTxt" class="hint" style="flex-basis:100%;white-space:pre-line;background:var(--bg);padding:10px 12px;border-radius:10px;line-height:1.5"></div>`;
+ else if(type==='bays'){const nb=bays().length,sel=bset(v);inp=nb?`<div class="seg bays">${Array.from({length:nb},(_,i)=>`<button type="button" data-bay="${k}" data-i="${i}" class="${sel.has(i)?'on':''}">${i+1}-${i+2}</button>`).join('')}</div>`:'<p class="hint" style="margin:0">Nhập số trục dọc nhà ở phần Khung điển hình trước</p>'}
+ else if(type==='seg')inp=`<div class="seg">${u.map(o=>`<button type="button" data-seg="${k}" data-o="${esc(o)}" class="${v===o||(v===''&&ph===o)?'on':''}">${esc(cap(o))}</button>`).join('')}</div>`;
+ else if(type==='date'){const m=String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})$/),iso=m?`${m[3]}-${m[2]}-${m[1]}`:'';inp=`<div class="in dwrap"><input class="w3" readonly tabindex="-1" value="${esc(v)}" placeholder="DD/MM/YYYY"><input type="date" class="dnat" data-k="${k}" data-date="1" value="${iso}" aria-label="${esc(lab)}"><span class="u">Lịch</span></div>`}
+ else if(type==='area')inp=`<textarea data-k="${k}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+ else inp=`<div class="in"><input data-k="${k}" ${type==='num'?'inputmode="decimal"':''} class="${type==='st'?'w2':type==='date'?'w3':''}" type="text" ${type==='date'?'inputmode="numeric" data-fmt="date" maxlength="10"':''} enterkeyhint="next" value="${esc(v)}" placeholder="${esc(ph||'')}">${u&&type!=='seg'?`<span class="u">${esc(u)}</span>`:''}</div>`;
+ return `<div class="f${type==='num'||type==='date'||type==='st'?' n':''}${type==='seg'?' s':''}${type==='segd'?' sd':''}"><label>${esc(lab)}</label>${inp}<button type="button" class="src" data-src="${k}" data-v="${esc(s)}" aria-label="Nguồn số liệu">${SRCS[s]||'Nguồn'}</button></div>`;
+}
+function khung(){
+ const k=cur.k;let h=`<div class="tpl">${TPL.map(t=>`<button type="button" data-tpl="${t.id}" class="${cur.tpl===t.id?'on':''}"><b>${t.t}</b><span>${cap(t.d)}</span></button>`).join('')}${MAU.map(t=>`<div class="mw"><button type="button" data-tpl="${esc(t.id)}" class="${cur.tpl===t.id?'on':''}"><b>${esc(t.t)}</b><span>${esc(cap(t.d))}</span></button><button type="button" class="mx" data-mdel="${esc(t.id)}" aria-label="Xóa mẫu">×</button></div>`).join('')}<button type="button" id="bMau"><b>+ Lưu làm mẫu</b><span>Khung đang nhập</span></button></div>`;
+ const tg=(key,on,lab)=>`<button type="button" class="tgl${on?' on':''}" ${key}>${on?'✓ ':''}${lab}</button>`,off=t=>`<p class="hint" style="margin:0 0 14px">${t}</p>`;
+ h+=`<div class="grp">Tùy chọn khung (bấm nút bên trái để bật / tắt)</div>`;
+ h+=`<div class="orow">${tg('data-chs="chT"',k.chT==='có','Mái nối trái')}<div class="grid2 cmp">${k.chT==='có'?fld(['k.chTw','Nhịp (m)','num','',''])+fld(['k.chTh','Gắn vào cột (m)','num','',''])+fld(['k.chTo','Đỉnh cột ngoài (m)','num','','']):off('Không có')}</div></div>`;
+ h+=`<div class="orow">${tg('data-chs="chP"',k.chP==='có','Mái nối phải')}<div class="grid2 cmp">${k.chP==='có'?fld(['k.chPw','Nhịp (m)','num','',''])+fld(['k.chPh','Gắn vào cột (m)','num','',''])+fld(['k.chPo','Đỉnh cột ngoài (m)','num','','']):off('Không có')}</div></div>`;
+ {let r='';if(k.cm==='có'){if(k.roof!=='lech'){const rs=ridges(geom());if(rs.length>1){const sel=Array.isArray(k.cmN)?k.cmN:rs.map((_,i)=>i+1);r+=`<div class="f s"><label>Ở nóc nào</label><div class="seg">${rs.map((_,i)=>`<button type="button" data-cmn="${i+1}" class="${sel.includes(i+1)?'on':''}">Nóc ${i+1}</button>`).join('')}</div></div>`}}r+=fld(['k.cmW','Bề rộng (m)','num','',''])+`<p class="hint" style="margin:0 0 12px;flex-basis:100%">Cao độ nóc gió nhập ở mục Chiều cao bên dưới.</p>`}else r=off('Không có');
+  h+=`<div class="orow">${tg('data-cmt="1"',k.cm==='có','Nóc gió')}<div class="grid2 cmp">${r}</div></div>`}
+ h+=`<div class="f"><label>Số mái</label><div class="seg">${[1,2,3,4,5].map(n=>`<button type="button" data-nn="${n}" class="${k.n===n?'on':''}">${n}</button>`).join('')}</div></div>`;
+ h+='<div class="grid2">'+k.spans.map((_,i)=>fld([`k.spans.${i}`,`Nhịp mái ${i+1}: ${eL(i)} – ${eL(i+1)}`,'num','m',i&&num(k.spans[0])!=null?fmt(num(k.spans[0])):''])).join('')+'</div>';
+ h+=fld(['k.roof','Kiểu mái nhà chính','seg',k.roof==='chai'?['chung','moi','lech','chai']:['chung','moi','lech']]).replace(/>Chung</,'>Một nóc chung<').replace(/>Moi</,'>Mỗi nhịp một nóc<').replace(/>Lech</,'>Dốc một phía<').replace(/>Chai</,'>Nhà chính + mái nối<');
+ {const o=k.chT==='có'?1:0,n=k.spans.length;
+ h+=`<div class="grp">Chiều cao (tính từ cos nền công trình ±0,000)</div>`;
+ if(k.roof==='moi'&&n>1){ensureM();const sel=Array.isArray(k.cmN)?k.cmN:k.spans.map((_,i)=>i+1);
+  k.spans.forEach((sp,i)=>{const F=(q,l,ph)=>{const key=mk(k,i,q);return fld([key,l,'num','m',key.startsWith('k.m.')?mPh(key):key==='k.hR'?(k.hL?fmt(num(k.hL)):''):(ph||'')])};
+   h+=`<div class="mblk"><p class="mh">Mái ${i+1} · ${eL(i)} – ${eL(i+1)}${i?' <span>(ô trống: tạm lấy theo mái 1, số mờ)</span>':''}</p><div class="grid2">${F('hL','Đuôi mái trái')}${F('hR','Đuôi mái phải')}${F('hN','Đỉnh mái (nóc)',hNdef(k))}${F('yN',`Vị trí nóc tính từ ${eL(i)}`,fmt((num(sp)||0)/2))}${k.cm==='có'&&sel.includes(i+1)?F('cmH','Đỉnh nóc gió',cmHdef())+F('cmD','Nóc gió cao hơn đỉnh mái','2'):''}</div></div>`});
+  if(k.cm==='có')h+=`<p class="hint" id="cmT" style="margin:0 0 12px">${cmTxt()}</p>`}
+ else{h+=`<div class="grid2">${fld(['k.hL',`Đuôi mái trái (đỉnh cột ${ABC(o)})`,'num','m',''])}${fld(['k.hR',`Đuôi mái phải (đỉnh cột ${ABC(k.n+o)})`,'num','m',''])}`;
+ if(k.roof!=='lech')h+=fld(['k.hN','Đỉnh mái (nóc)','num','m',hNdef(k)])+(k.roof==='chung'?fld(['k.yN',`Vị trí nóc tính từ trục ${ABC(o)}`,'num','m',yNdef()]):'');
+ if(k.cm==='có')h+=fld(['k.cmH','Đỉnh nóc gió','num','m',cmHdef()])+fld(['k.cmD','Nóc gió cao hơn đỉnh mái','num','m','2'])+`<p class="hint" id="cmT" style="margin:0 0 12px;flex-basis:100%">${cmTxt()}</p>`;
+ h+='</div>';}
+ {const nt=+k.tang||1;h+=`<div class="f"><label>Số tầng</label><div class="seg">${[1,2,3].map(n=>`<button type="button" data-nt="${n}" class="${nt===n?'on':''}">${n===1?'1 tầng (chỉ mái)':n+' tầng'}</button>`).join('')}</div></div>`;
+  if(nt>1){h+='<div class="grid2">';for(let t=2;t<=nt;t++)h+=fld([`k.sz${t}`,`Cao độ sàn tầng ${t}`,'num','m',t===2?'4,5':'9'])+fld([`k.sp${t}`,`Phạm vi sàn tầng ${t}`,'st','',`toàn bộ, hoặc trục ${ABC(o)}-${ABC(o+1)}`]);h+='</div><p class="hint">Chi tiết sàn, dầm, tải nhập ở mục Tiết diện bên dưới.</p>'}}
+ if(k.roof==='chai')h+=`<div class="grid2">${fld(['k.hMc',`Đỉnh cột trục ${ABC(k.n-1)} (mép mái nhà chính)`,'num','m',''])}${fld(['k.hCh',`Cao độ mái nối gắn vào cột ${ABC(k.n-1)}`,'num','m',''])}</div><p class="hint">Nhịp cuối (${ABC(k.n-1)} – ${ABC(k.n)}) là mái nối. Đỉnh cột biên ${ABC(k.n)} là chân mái nối.</p>`;}
+ return h;
+}
+function doc(){
+ return `<p class="hint" id="bInfo"></p>`+'<div class="grid2">'+fld(['v.phamVi','Phạm vi kiểm định','st','','trục 8 – 27'])+fld(['v.kheNhiet','Khe nhiệt độ ở trục','st','',''])+'</div>';
+}
+const SECP={cb:[['hc','h chân'],['hd','h đỉnh'],['bf','bf'],['tw','tw'],['tf','tf']],ci:[['h','h'],['bf','bf'],['tw','tw'],['tf','tf']],co:[['D','D'],['t','t']],kc:[['bf','bf'],['tw','tw'],['tf','tf']],hb:[['h','h'],['b','b'],['t','t']],br:[['b','b'],['h','h']],bc:[['D','D']],dt:[['h','h'],['bf','bf'],['tw','tw'],['tf','tf']]};
+const secStr=(t,o)=>{const p=SECP[t].map(([q])=>o[q]??'');if(!p.some(x=>String(x).trim()))return '';if(t==='cb')return `${p[0]}-${p[1]}x${p[2]}x${p[3]}x${p[4]}`;if(t==='co')return `D${p[0]}x${p[1]}`;return p.join('x')};
+function secParse(t,str){const n=String(str||'').match(/[\d.,]+/g)||[];const o={};SECP[t].forEach(([q],i)=>{if(n[i]!=null)o[q]=n[i]});return o}
+function sfld(base,lab,t,ph){const o0=get(cur,base+'__')||null;let o=o0||secParse(t,get(cur,base));if(!o0&&Object.keys(o).length)put(cur,base+'__',{...o});const s=cur.src[base]||'',P=(ph||'').match(/[\d.,]+/g)||[];
+ return `<div class="f sec"><label>${esc(lab)} <span class="u">(mm)</span></label><div class="secw">${SECP[t].map(([q,c],i)=>`<div class="sc"><small>${c}</small><input data-k="${base}__.${q}" data-sec="${t}" inputmode="decimal" enterkeyhint="next" value="${esc(o[q]??'')}" placeholder="${esc(P[i]||'')}"></div>`).join('')}</div><button type="button" class="src" data-src="${base}" data-v="${esc(s)}" aria-label="Nguồn số liệu">${SRCS[s]||'Nguồn'}</button></div>`}
+function secSync(k,t){const base=k.split('__.')[0];put(cur,base,secStr(t,get(cur,base+'__')||{}))}
+function colRef(j){const n=colN()+1;if(j===n)return 0;if(j>1&&j<n)return 1;return null}
+function colKieu(j){const c=(cur.v.cot||{})[j]||{};if(c.kieu)return c.kieu;const r=colRef(j);return r!=null?colKieu(r):'I tổ hợp'}
+function colSegs(g,gi,ztop){const k=cur.k,j=gi-g.i0;const last=g.Y.indexOf(g.E[g.i0+g.nm]);if(j<1||gi>=last)return null;const nt=+k.tang||1,c=(cur.v.cot||{})[j]||{};const zs=[0];for(let t=2;t<=nt;t++)zs.push(num(k['sz'+t])??zs.at(-1));zs.push(ztop);
+ const on=[];for(let t=1;t<=nt;t++)on.push(c['t'+t]!=='không');if(on.every(x=>x))return null;const r=[];on.forEach((x,t)=>{if(!x)return;const a=zs[t],b=zs[t+1];if(r.length&&Math.abs(r.at(-1)[1]-a)<1e-6)r.at(-1)[1]=b;else r.push([a,b])});return r}
+function eL(e){const g=geom(),y=g.E[g.i0+e],ix=g.Y.findIndex(q=>Math.abs(q-y)<0.01);return ix>=0?'trục '+ABC(ix):'mép mái'}
+function colN(){const k=cur.k,v=num(k.cgN);return v==null?k.spans.length-1:Math.max(0,Math.min(10,Math.round(v)))}
+function cgPh(i){const g=geom(),m=g.E.slice(g.i0,g.i0+g.nm+1).map(y=>y-g.E[g.i0]),N=colN(),d=cgDef({cgN:N},g.mW,m);return d[i]!=null?fmt(d[i]):''}
+function colBlock(j,N,o,vl){const mid=j>0&&j<=N,C=(cur.v.cot||{})[j]||{},rj=colRef(j),nt=+cur.k.tang||1;let h=`<div class="mblk"><p class="mh">Cột trục ${ABC(j+o)} · ${j===0?'cột biên trái':j===N+1?'cột biên phải':'cột giữa '+j}</p>`;
+ if(mid&&nt>1)h+=`<div class="f s"><label>Có cột ở tầng nào (bấm để bật / tắt)</label><div class="seg">${Array.from({length:nt},(_,t)=>`<button type="button" data-ctier="${j}" data-t="${t+1}" class="${C['t'+(t+1)]!=='không'?'on':''}">${t+1===nt?'Tầng '+(t+1)+' (mái)':'Tầng '+(t+1)}</button>`).join('')}</div></div>`;
+ if(vl!=='Thép'){const B=(cur.v.cotb||{})[j]||{},kb=B.kieu||(rj!=null?((cur.v.cotb||{})[rj]||{}).kieu:'')||'Chữ nhật',t=kb==='Tròn'?'bc':'br',ref=rj!=null?get(cur,`v.cotb.${rj}.ch`):'';
+  h+=`<p class="hint" style="font-weight:700;margin:0 0 6px">Bê tông cốt thép${vl==='BTCT tầng dưới, thép trên'?' (phần dưới)':''}</p><div class="f s"><label>Loại cột</label><div class="seg">${['Chữ nhật','Tròn'].map(x=>`<button type="button" data-ckb="${j}" data-o="${x}" class="${kb===x?'on':''}">${x}</button>`).join('')}</div></div>`;
+  h+=sfld(`v.cotb.${j}.ch`,'Chân cột',t,ref||(t==='bc'?'400':j===0||j===N+1?'400x600':'400x400'))+sfld(`v.cotb.${j}.dd`,'Đỉnh cột (trống = như chân)',t,get(cur,`v.cotb.${j}.ch`)||ref||(t==='bc'?'400':j===0||j===N+1?'400x600':'400x400'));
+  h+='<div class="grid2">'+fld([`v.cotb.${j}.thep`,'Thép chủ','st','',rj!=null&&get(cur,`v.cotb.${rj}.thep`)||'8Φ22'])+fld([`v.cotb.${j}.zd`,'Cao độ đổi tiết diện (trống = không đổi)','num','m',''])+'</div>'}
+ if(vl!=='Bê tông cốt thép'){const kt=colKieu(j),t=kt==='Ống tròn'?'co':kt==='Hộp'?'hb':'ci',refCh=rj!=null&&colKieu(rj)===kt?get(cur,`v.cot.${rj}.ch`):'',ph0=t==='co'?'273x8':t==='hb'?'300x200x8':j===0||j===N+1?'300x250x8x12':'300x200x6x8';
+  if(vl!=='Thép')h+=`<p class="hint" style="font-weight:700;margin:6px 0">Thép (phần trên)</p>`;
+  h+=`<div class="f s"><label>Loại cột${C.kieu?'':' <span class="u">(đang theo '+(rj!=null?'trục '+ABC(rj+o):'mặc định')+')</span>'}</label><div class="seg">${['I tổ hợp','Ống tròn','Hộp'].map(x=>`<button type="button" data-ckt="${j}" data-o="${x}" class="${kt===x?'on':''}">${x}</button>`).join('')}</div></div>`;
+  h+=sfld(`v.cot.${j}.ch`,'Chân cột',t,refCh||ph0)+sfld(`v.cot.${j}.dd`,'Đỉnh cột (trống = như chân)',t,get(cur,`v.cot.${j}.ch`)||refCh||ph0);
+  h+='<div class="grid2">'+fld([`v.cot.${j}.zd`,'Cao độ đổi tiết diện (trống = vát đều)','num','m',''])+(t==='ci'?(mid?fld([`v.cot.${j}.bung`,'Bụng cột (mặc định song song khung)','seg',['Song song khung','Vuông góc khung']]):'<p class="hint" style="flex-basis:100%;margin:0 0 12px">Bụng cột biên: song song khung.</p>'):'')+'</div>'}
+ return h+'</div>'}
+function td(){const k=cur.k,o=k.chT==='có'?1:0,nt=+k.tang||1,vl=cur.v.cotVL||'Thép',N=colN();
+ const G=cur.d.bG?fmt(num(cur.d.bG)):'';let h=`<div class="grp">Bố trí cột khung điển hình</div><div class="grid2">${fld(['k.cgN','Số cột giữa (0 = không có)','num','cột',String(k.spans.length-1)])}</div>`;
+ if(N>0)h+='<div class="grid2">'+Array.from({length:N},(_,i)=>fld([`k.cg.${i}`,`Cột giữa ${i+1} (trục ${ABC(i+1+o)}) cách trục ${ABC(o)}`,'num','m',cgPh(i)])).join('')+'</div>';
+ h+=`<div class="grp">Trục dọc nhà (bước cột)</div><div class="grid2">`+fld(['d.nTruc','Số trục dọc nhà (tối thiểu 2)','num','trục','3'])+fld(['d.bG','Bước cột giữa','num','m','8'])+fld(['d.bT','Khoang đầu hồi trái (trục 1–2)','num','m',G])+fld(['d.bP','Khoang đầu hồi phải (2 trục cuối)','num','m',G])+'</div><p class="hint" id="bInfo2"></p>'+fld(['d.buoc','Bước không đều (nếu có): nhập cả dãy, dấu phẩy, lặp dùng *. Có dãy này thì dùng dãy','text','m','6, 8*16, 6']);
+ h+=fld(['v.cotVL','Vật liệu cột','seg',nt>1?['Thép','Bê tông cốt thép','BTCT tầng dưới, thép trên']:['Thép','Bê tông cốt thép']]);
+ if(vl!=='Thép')h+='<div class="grid2">'+fld(['v.btCap','Mác bê tông','num','MPa','25'])+fld(['v.btDai','Thép đai','st','','Φ8a150'])+(vl==='BTCT tầng dưới, thép trên'?fld(['v.btDen','Cột BTCT lên tới cao độ','num','m',k.sz2||'']):'')+'</div>';
+ h+=`<div class="grp">Tiết diện từng cột</div>`;for(let j=0;j<=N+1;j++)h+=colBlock(j,N,o,vl);
+ {const g=geom(),RF=rafters(g),AXL=y=>{const q=g.Y.findIndex(v=>Math.abs(v-y)<0.01);return q>=0?'trục '+ABC(q):fmt(y-g.E[g.i0])+' m'};const nm=new Set(RF.map(r=>r.m)).size;
+  [...new Set(RF.map(r=>r.m))].forEach(m=>{const rs=RF.filter(r=>r.m===m),b=`keo2.${m}.`;
+   const ph=(side,q)=>{if(side==='T'&&m===0)return q==='h'?'1000-450-550':q==='p'?'5,8; 12,8':'200x8x10';return (q==='c'?(side==='P'?kcRef(m,'T'):kcRef(0,'T')):(side==='P'?kv(m,'T',q):kv(0,'T',q)))||(q==='h'?'1000-450-550':q==='p'?'5,8; 12,8':'200x8x10')};
+   h+=`<div class="mblk"><p class="mh">Kèo ${nm>1?'mái '+(m+1):'mái'} <span>${rs.length>1?'(kèo phải để trống thì lấy như kèo trái'+(m>0?', mái này để trống lấy như mái 1':'')+')':''}</span></p><div class="kgrid">`;
+   rs.forEach(r=>{h+=`<div><p class="kh">${r.mono?'Kèo (dốc một phía)':r.side==='T'?'Kèo trái':'Kèo phải'} · từ ${AXL(r.a)}</p>`+fld([b+'h'+r.side,'Chiều cao từ đầu cột lên đỉnh','st','mm',ph(r.side,'h')])+fld([b+'p'+r.side,'Vị trí đổi tiết diện, từ đầu cột','st','m',ph(r.side,'p')])+sfld(b+'c'+r.side,'Cánh và bụng','kc',ph(r.side,'c'))+'</div>'});
+   h+='</div></div>'})}
+ for(let t=2;t<=nt;t++){h+=`<div class="grp">Sàn tầng ${t}${k['sz'+t]?' (cao độ +'+esc(k['sz'+t])+' m)':''}</div>`+fld([`v.s${t}Loai`,'Loại sàn','seg',['BTCT đổ tại chỗ','Sàn deck (tôn + BT)','Sàn thép / grating']])+'<div class="grid2">'+fld([`v.s${t}Day`,'Chiều dày sàn','num','mm','120'])+fld([`v.s${t}DamC`,'Dầm chính theo phương khung (b x h hoặc I)','st','mm','300x600 / I400x200x8x12'])+fld([`v.s${t}DamP`,'Dầm phụ / dầm dọc nhà','st','mm','I250x125x6x9'])+fld([`v.s${t}Buoc`,'Bước dầm phụ','num','m','2,5'])+fld([`v.s${t}Tai`,'Hoạt tải sàn (công năng)','num','kG/m²','500'])+'</div>'}
+ return h;
+}
+function ovK(t){const o=(cur.ov||{})[t];return o?{...cur.k,n:o.spans.length,spans:o.spans,cgN:null,cg:null}:null}
+function ovSec(){return `<div id="ovWrap">${ovIn()}</div>`}
+function frameEd(t){const o=cur.ov[t];return `<div class="grp">Trục ${esc(t)}: ${o.spans.length} nhịp</div><div class="grid2">${o.spans.map((_,i)=>fld([`ov.${t}.spans.${i}`,`Nhịp ${i+1}: ${ABC(i)} – ${ABC(i+1)}`,'num','m',''])).join('')}</div>
+  ${o.spans.length>1?`<div class="f s"><label>Cột tại trục giữa (bấm để bỏ / thêm cột)</label><div class="seg">${o.spans.slice(1).map((_,j)=>`<button type="button" data-ovc="${esc(t)}" data-j="${j+1}" class="${(o.noCol||[]).includes(j+1)?'':'on'}">${(o.noCol||[]).includes(j+1)?'Không cột':'Có cột'} ${ABC(j+1)}</button>`).join('')}</div></div>`:''}
+  <div class="seg"><button type="button" data-ova="${esc(t)}">+ Thêm nhịp</button><button type="button" data-ovd="${esc(t)}" ${o.spans.length>1?'':'disabled'}>− Bớt nhịp cuối</button><button type="button" data-ovcp="${esc(t)}">Chép sang trục khác…</button></div>`}
+function ovIn(){const b=bays();if(!b.length)return '<p class="hint">Nhập bước khung ở trên trước, rồi tích chọn trục khung khác điển hình.</p>';const ov=cur.ov||{};
+ let h=`<p class="hint">Tích vào trục có số nhịp hoặc cột khác khung điển hình (vd. bỏ cột giữa, thêm mái nối một đoạn).</p><div class="seg chips">${b.concat(0).map((_,i)=>`<button type="button" data-ovt="${i+1}" class="${ov[i+1]?'on':''}">${ov[i+1]?'✓ ':''}${i+1}</button>`).join('')}</div>`;
+ Object.keys(ov).sort((a,c)=>a-c).forEach(t=>{h+=`<div class="ovb">${frameEd(t)}</div>`});
+ return h}
+const CUS={khung,doc,td,ov:ovSec};
+const PAN=[{id:'chung',t:'Thông tin chung',p:['chung']},{id:'giua',t:'Khung trục giữa (khung điển hình)',d:'Hình dạng, nhịp, chiều cao, cột, trục dọc, kèo, liên kết',p:['khung','td','lk']},{id:'hoi',t:'Khung trục đầu hồi',d:'Cột hồi, dầm hồi, cửa lớn',p:['hoi']},{id:'doc',t:'Giằng, xà gồ, tường',d:'Phạm vi kiểm định, khung khác, giằng mái, giằng cột, xà gồ, tường bao',p:['doc','ov','giang']},{id:'tai',t:'Vật liệu, tải trọng',p:['tai']},{id:'ht',t:'Hiện trạng, ghi chú',p:['ht']}];
+const SUB={khung:'Hình dạng khung',td:'Tiết diện cột, kèo',lk:'Liên kết',doc:'Bước khung',ov:'Khung trục khác điển hình (thêm, bớt nhịp)',giang:'Giằng, xà gồ, tường'};
+const secBody=id=>{const s=SECS.find(x=>x.id===id);return s.custom?CUS[s.custom]():s.f.map(fld).join('')};
+const panBody=P=>P.p.map(id=>(P.p.length>1?`<h3 class="sub3">${SUB[id]}</h3>`:'')+secBody(id)).join('');
+const done=k=>(k==='v.hoiKc'&&hoiPos().length>0)||k==='v.hoiBung'||k==='v.hoiCot'||((k==='d.buoc'||k==='d.bT'||k==='d.bP')&&bays().length>0)||/^k\.(m\.\d+\.)?yN$/.test(k)||String(get(cur,k)??'').trim()!==''||cur.src[k]==='K';
+function cnt(html){const ks=[...new Set([...html.matchAll(/data-src="([^"]+)"/g)].map(m=>m[1]))];return `${ks.filter(done).length}/${ks.length}`}
+let OPEN=0,HIDE=false;try{const o=localStorage.getItem('ks-open');OPEN=o==null?0:+o;HIDE=localStorage.getItem('ks-hide')==='1'}catch(e){}
+function heads(){document.querySelectorAll('.ph').forEach(h=>{const P=PAN[+h.dataset.p];const c=cnt(panBody(P)),sm=h.querySelector('small');sm.textContent=c;const[a,b]=c.split('/');sm.classList.toggle('full',a===b)})}
+function steps(){heads()}
+function render(){document.body.classList.toggle('hideFig',HIDE);$('#bHide').textContent=HIDE?'Hiện hình':'Ẩn hình';
+ $('#form').innerHTML=PAN.map((P,i)=>{const body=panBody(P),op=i===OPEN;return `<section class="pan${op?' open':''}"><button type="button" class="ph" data-p="${i}" aria-expanded="${op}"><span><b>${i+1}. ${P.t}</b>${P.d?`<em>${P.d}</em>`:''}</span>${(c=>{const[x,y]=c.split('/');return `<small class="${x===y?'full':''}">${c}</small>`})(cnt(body))}</button>${op?`<div class="pb">${body}<div class="nav2"><button type="button" class="pri" data-done="${i}">Xong phần này${i<PAN.length-1?' → '+esc(PAN[i+1].t):''}</button></div></div>`:''}</section>`}).join('');
+ setTtl();draw();info();
+}
+function openPan(i){OPEN=i;try{localStorage.setItem('ks-open',OPEN)}catch(e){}render();if(i>=0){const h=document.querySelector(`.ph[data-p="${i}"]`);const y=h.getBoundingClientRect().top+scrollY-$('.bar').offsetHeight-8;scrollTo({top:Math.max(0,y)})}}
+$('#bHide').addEventListener('click',()=>{HIDE=!HIDE;try{localStorage.setItem('ks-hide',HIDE?'1':'0')}catch(_){}render()});
+function baysErr(){const d=cur.d;if(String(d.buoc||'').trim())return '';const n=num(d.nTruc),G=num(d.bG);if(d.nTruc!=null&&String(d.nTruc).trim()!==''){if(n==null)return 'Số trục dọc nhà không hợp lệ';if(n<2)return 'Số trục dọc nhà tối thiểu là 2 (đang là '+fmt(n)+')';if(Math.round(n)!==n)return 'Số trục dọc nhà phải là số nguyên';if(n>200)return 'Số trục dọc nhà quá lớn'}if(d.bG!=null&&String(d.bG).trim()!==''&&!(G>0))return 'Bước cột giữa phải lớn hơn 0';for(const q of ['bT','bP'])if(d[q]!=null&&String(d[q]).trim()!==''&&!(num(d[q])>0))return 'Khoang đầu hồi phải lớn hơn 0';return ''}
+function bays(){if(!String(cur.d.buoc||'').trim()){const n=Math.round(num(cur.d.nTruc)||0),G=num(cur.d.bG);if(n<2||!G)return[];const T=num(cur.d.bT)??G,P=num(cur.d.bP)??G;if(n===2)return[T];return Array.from({length:n-1},(_,i)=>i===0?T:i===n-2?P:G)}const out=[];String(cur.d.buoc||'').split(/;|,(?=\s)|\s+(?![*x×])(?<![*x×]\s*)/).forEach(t=>{const m=t.trim().match(/^([\d.,]+)\s*(?:[*x×]\s*(\d+))?$/);if(m){const v=num(m[1]),n=+(m[2]||1);if(v)for(let i=0;i<n&&out.length<200;i++)out.push(v)}});return out}
+function keoPts(i){const L=spV(cur.k,i);const e=(cur.keo||[])[i]||{};const H=String(e.h||'').split(/[-–;,\s]+/).map(num).filter(x=>x);if(!L||H.length<2)return null;let P=String(e.p||'').split(/[;\s]+/).map(num).filter(x=>x!=null);if(P.length===H.length-2)P=[0,...P,L];else if(P.length!==H.length)P=H.map((_,j)=>L*j/(H.length-1));return H.map((h,j)=>[P[j],h])}
+function info(){
+ const b=bays(),bE=baysErr();document.querySelectorAll('[data-k="d.nTruc"],[data-k="d.bG"],[data-k="d.bT"],[data-k="d.bP"]').forEach(x=>x.closest('.f')?.classList.toggle('miss',!!bE&&(x.dataset.k==='d.nTruc'?/trục/.test(bE):x.dataset.k==='d.bG'?/Bước/.test(bE):/Khoang/.test(bE))));document.querySelectorAll('#bInfo,#bInfo2').forEach(el=>el.innerHTML=bE?`<span style="color:#d62f2f;font-weight:700">⚠ ${bE}</span>`:b.length?`<span class="ok" style="font-size:16px">Tổng chiều dài nhà: <b>${fmt(b.reduce((a,c)=>a+c,0))} m</b> · ${b.length+1} trục, ${b.length} khoang</span>`:'Nhập số trục và bước cột giữa. Khoang đầu hồi để trống thì lấy bằng bước cột giữa.');document.querySelectorAll('[data-k="d.bT"],[data-k="d.bP"]').forEach(x=>x.placeholder=cur.d.bG?fmt(num(cur.d.bG)):'');
+ cur.k.spans.forEach((_,i)=>{const e=$('#kInfo'+i);if(!e)return;const p=keoPts(i),r=(cur.keo||[])[i]||{};if(!r.h){e.textContent='Ghi chiều cao toàn bộ tiết diện tại đầu, các điểm đổi và cuối nhịp.';return}
+  if(!p){e.innerHTML='<span class="bad">Cần nhịp và ít nhất 2 chiều cao.</span>';return}
+  const np=String(r.p||'').split(/[;\s]+/).filter(x=>num(x)!=null).length,need=p.length-2;
+  e.innerHTML=(np===need||np===p.length?'<span class="ok">':'<span class="bad">')+p.slice(0,-1).map((q,j)=>`đoạn ${j+1}: ${fmt(q[0])}–${fmt(p[j+1][0])} m, ${q[1]}–${p[j+1][1]}`).join('; ')+(np===need||np===p.length?'':` (chia đều vì cần ${need} vị trí)`)+'</span>'});
+}
+function mk(k,i,key){const n=k.spans.length;if(i===0&&key!=='hR')return 'k.'+key;if(key==='hR'&&i===n-1)return 'k.hR';return `k.m.${i}.${key}`}
+function mv(k,i,key){const p=mk(k,i,key).slice(2);return get(k,p)}
+function ensureM(){cur.k.m??={}}
+function mPh(key){const m=key.match(/^k\.m\.(\d+)\.(\w+)$/),k=cur.k;if(!m)return '';const i=+m[1],q=m[2],f=v=>v!=null&&v!==''?fmt(num(v)):'';
+ if(q==='yN')return f((spV(k,i)||0)/2);if(q==='hR')return f(i===0?(k.hR||k.hL):(k.m?.[0]?.hR||k.hR||k.hL));if(q==='cmD')return f(num(k.cmD)??(num(k.cmH)!=null&&num(k.hN)!=null?num(k.cmH)-num(k.hN):2));
+ if(q==='cmH'){const n=num(mv(k,i,'hN'))??num(k.hN),d=num(mv(k,i,'cmD'))??num(mPh(`k.m.${i}.cmD`).replace(',','.'));return n!=null&&d!=null?f(n+d):''}if(q==='hN')return k.hN?f(k.hN):hNdef(k);return f(k[q])}
+const spV=(k,i)=>num(k.spans[i])??(i?num(k.spans[0]):null);
+const hNdef=k=>'';
+function cmHdef(){const k=cur.k,n=num(k.hN);return n==null?'':fmt(n+(num(k.cmD)??2))}
+function geomMain(k){const S=k.spans.map((_,i)=>spV(k,i)),W=S.reduce((a,c)=>a+(c||0),0);const Y=[0];S.forEach(s=>Y.push(Y.at(-1)+(s||0)));const hL=num(k.hL)??6,hR=num(k.hR)??hL,hN=num(k.hN)??Math.max(hL,hR)+W*0.08;let R;
+ if(k.roof==='lech')R=[[0,hL],[W,hR]];else if(k.roof==='moi'){const n=S.length,hR0=n>1?(num(mv(k,0,'hR'))??hL):hR;R=[[0,hL]];S.forEach((s,i)=>{const L=i?(num(mv(k,i,'hL'))??hL):hL,N=i?(num(mv(k,i,'hN'))??hN):hN,yv=num(mv(k,i,'yN')),yy=yv!=null&&yv>0&&yv<(s||0)?yv:(s||0)/2,Rr=i===n-1?hR:(num(mv(k,i,'hR'))??hR0);if(i&&Math.abs(R.at(-1)[1]-L)>1e-6)R.push([Y[i],L]);R.push([Y[i]+yy,N]);R.push([Y[i+1],Rr])})}else if(k.roof==='chai'&&S.length>1){const yb=Y[S.length-1],hM=num(k.hMc)??hL,hC=num(k.hCh)??hM;R=[[0,hL],[num(k.yN)??yb/2,hN],[yb,hM],[yb,hC],[W,hR]]}else R=[[0,hL],[num(k.yN)??W/2,hN],[W,hR]];
+ return{W,Y,R,hN,S}}
+function cgDef(k,Wm,Em){const N=+k.cgN;if(N===Em.length-2)return Em.slice(1,-1);return Array.from({length:N},(_,i)=>Wm*(i+1)/(N+1))}
+function colPos(k,Wm,Em){const nN=num(k.cgN);if(nN==null)return Em.slice(1,-1);const d=cgDef({cgN:Math.max(0,Math.min(10,Math.round(nN)))},Wm,Em);return d.map((v,i)=>num((k.cg||{})[i])??v).sort((a,b)=>a-b)}
+const geomH=()=>geom({...cur.k,cgN:0,cg:null});
+function geom(kk){const k=kk||cur.k,m=geomMain(k);let S=m.S.slice(),R=m.R.map(p=>p.slice()),y0=0;
+ if(k.chT==='có'){const w=num(k.chTw)||0;if(w>0){const hg=num(k.chTh)??R[0][1]-1,ho=num(k.chTo)??hg-1;y0=w;R=R.map(([y,z])=>[y+w,z]);R=[[0,ho],[w,hg],...R];S=[w,...S]}}
+ if(k.chP==='có'){const w=num(k.chPw)||0;if(w>0){const e=R.at(-1)[0],hg=num(k.chPh)??R.at(-1)[1]-1,ho=num(k.chPo)??hg-1;R.push([e,hg],[e+w,ho]);S.push(w)}}
+ const W=S.reduce((a,c)=>a+(c||0),0),E=[0];S.forEach(s=>E.push(E.at(-1)+(s||0)));
+ const i0=y0?1:0,nm=m.S.length,ml=E[i0],mr=E[i0+nm],cp=colPos(k,m.W,E.slice(i0,i0+nm+1).map(y=>y-ml)).map(y=>y+ml);
+ const Y=[...E.slice(0,i0),ml,...cp.filter(y=>y>ml+0.01&&y<mr-0.01),mr,...E.slice(i0+nm+1)];S=Y.slice(1).map((y,i)=>y-Y[i]);
+ const at=y=>{let best=null;for(let i=1;i<R.length;i++){const[a,b]=R[i-1],[c,d]=R[i];if(y>=a-1e-6&&y<=c+1e-6){const v=c===a?Math.max(b,d):b+(d-b)*(y-a)/(c-a);best=best==null?v:Math.max(best,v)}}return best??R.at(-1)[1]};
+ return{W,Y,E,R,at,hN:m.hN,S,y0,i0,mW:m.W,nm}}
+let VIEW='cat';try{VIEW=localStorage.getItem('ks-view')||'cat'}catch(e){}
+let AZ=-0.6,EL=0.45;
+function draw(){const s=$('#sx');if(!s.clientWidth)return;const g=geom();{const hasCm=cmList(g).length>0;const top=Math.max(...g.R.map(r=>r[1]),...cmList(g).map(c=>c.t),...floors(g).map(f=>f.z+1))||1,f=e=>Math.min((e.clientWidth-44)/g.W,(e.clientHeight-(hasCm?72:64))/top);const v=Math.min(f($('#sx')),f($('#sh')));window.SC=()=>v}{const e=document.getElementById('cmT');if(e)e.textContent=cmTxt()}document.querySelectorAll('[data-k="k.yN"]').forEach(x=>x.placeholder=yNdef());document.querySelectorAll('[data-k="k.cmH"]').forEach(x=>x.placeholder=cmHdef());document.querySelectorAll('[data-k="v.hoiKc"]').forEach(x=>x.placeholder=hoiKcDef());{const e=document.getElementById('htTxt');if(e)e.textContent=htReport()}document.querySelectorAll('[data-k^="k.m."]').forEach(x=>x.placeholder=mPh(x.dataset.k));document.querySelectorAll('[data-k^="keo2."]').forEach(x=>{let m=x.dataset.k.match(/^keo2\.(\d+)\.(h|p)(T|P)$/);if(m){const M=+m[1];if(m[3]==='P'||M>0){const v=m[3]==='P'?kv(M,'T',m[2]):kv(0,'T',m[2]);x.placeholder=v||(m[2]==='h'?'1000-450-550':'5,8; 12,8')}return}m=x.dataset.k.match(/^keo2\.(\d+)\.c(T|P)__\.(\w+)$/);if(m){const M=+m[1];if(m[2]==='P'||M>0){const r=m[2]==='P'?kcRef(M,'T'):kcRef(0,'T'),n=(String(r||'200x8x10').match(/[\d.,]+/g)||[]),i=['bf','tw','tf'].indexOf(m[3]);if(i>=0)x.placeholder=n[i]||''}}});document.querySelectorAll('[data-k^="k.cg."]').forEach(x=>x.placeholder=cgPh(+x.dataset.k.split('.')[2]));document.querySelectorAll('[data-k^="k.spans."]').forEach(x=>{const i=+x.dataset.k.split('.')[2];x.placeholder=i&&num(cur.k.spans[0])!=null?fmt(num(cur.k.spans[0])):''});
+ if(!g.W){['#sx','#sh','#s3'].forEach(q=>$(q).innerHTML='');plan(g);return}
+ drawCat(s,g);drawHoi($('#sh'),geomH());draw3d($('#s3'),g);plan(g)}
+function posList(t){const out=[];let a=0;String(t||'').split(/;|,(?=\s)|\s+(?![*x×])(?<![*x×]\s*)/).forEach(x=>{const m=x.trim().match(/^([\d.,]+)\s*(?:[*x×]\s*(\d+))?$/);if(m){const v=num(m[1]),n=+(m[2]||1);if(v)for(let i=0;i<n&&out.length<60;i++){a+=v;out.push(a)}}});return out}
+function hoiPos(g){if(String(cur.v.hoiKc||'').trim())return posList(cur.v.hoiKc);const n=Math.round(num(cur.v.hoiN)||0)-1;g=g||geomH();return n>1?Array.from({length:n-1},(_,i)=>g.W*(i+1)/n):[]}
+function hoiKcDef(){const n=Math.round(num(cur.v.hoiN)||0)-1;return n>0?fmt(geomH().W/n)+'*'+n:'7,5*4'}
+function htReport(){const v=cur.v,r=(a,b,u)=>{a=num(a);b=num(b);return a!=null&&b!=null?`từ ${fmt(a)} ÷ ${fmt(b)} ${u}`:a!=null?`${fmt(a)} ${u}`:''},L=[];if(v.htKt)L.push('a. Kích thước hình học:\n- Kích thước hình học hệ khung kết cấu: '+cap(v.htKt)+(v.htKtGhi?'. '+v.htKtGhi:'')+'.');{const mn=[...(Array.isArray(v.htMN)?v.htMN:[]),...String(v.htMNKhac||'').split('\n').map(x=>x.replace(/^[-•\s]+/,'').trim()).filter(Boolean)];if(mn.length)L.push('b. Trạng thái mặt ngoài:\n'+mn.map(x=>'- '+cap(x).replace(/\.$/,'')+'.').join('\n'))}if(v.htVongTt)L.push('c. Độ biến dạng võng của hệ dầm sàn:\n- '+cap(v.htVongTt)+(v.htVongTt==='có võng'&&v.htVong?': '+v.htVong:'')+'.');const t=r(v.tnThepMin,v.tnThepMax,'MPa'),b=r(v.tnBtMin,v.tnBtMax,'MPa'),sn=r(v.tnSonMin,v.tnSonMax,'µm');if(t||b||sn){L.push('Về tổng thể kết cấu công trình:');if(t)L.push('- Kết quả khảo sát cường độ chịu kéo của cấu kiện kết cấu cho thấy khung kèo có cường độ chịu kéo đạt '+t+'.');if(b)L.push('- Kết quả khảo sát cường độ bê tông các cấu kiện kết cấu cho thấy bê tông có cường độ chịu nén đạt '+b+'.');if(sn)L.push('- Kết quả khảo sát chiều dày lớp sơn phủ các cấu kiện kết cấu hiện hữu cho thấy chiều dày đạt '+sn+'.')}return L.length?L.join('\n'):'Chọn các mục ở trên, câu văn báo cáo sẽ tự ghép ở đây.'}
+function hoiKt(){if(cur.v.hoiKieuCot)return cur.v.hoiKieuCot;if(colN()>0&&cur.v.cotVL==='Bê tông cốt thép')return ((cur.v.cotb||{})[1]||{}).kieu==='Tròn'?'BTCT tròn':'BTCT chữ nhật';return colN()>0?colKieu(1):'I tổ hợp'}
+function hoiColBlock(){const kt=hoiKt(),bt=/^BTCT/.test(kt),t=kt==='Ống tròn'?'co':kt==='Hộp'?'hb':kt==='BTCT tròn'?'bc':bt?'br':'ci',mid=colN()>0&&(bt?(cur.v.cotVL!=='Thép'&&(((cur.v.cotb||{})[1]||{}).kieu==='Tròn')===(t==='bc')):colKieu(1)===kt),cb=bt?'v.cotb.1.':'v.cot.1.',refCh=mid?get(cur,cb+'ch'):'',refDd=mid?(get(cur,cb+'dd')||refCh):'',ph0=t==='co'?'273x8':t==='hb'?'300x200x8':t==='bc'?'400':t==='br'?'300x400':'300x200x6x8';let h=`<div class="mblk"><p class="mh">Cột và dầm đầu hồi <span>(cột trống thì lấy như cột giữa khung điển hình)</span></p><div class="f s"><label>Loại cột${cur.v.hoiKieuCot?'':' <span class="u">(đang theo '+(colN()>0?'cột giữa':'mặc định')+')</span>'}</label><div class="seg">${['I tổ hợp','Ống tròn','Hộp','BTCT chữ nhật','BTCT tròn'].map(x=>`<button type="button" data-hkt="${x}" class="${kt===x?'on':''}">${x}</button>`).join('')}</div></div>`;const vd=(cur.v.hoiKieu||'')==='kèo như khung giữa';h+=vd?sfld('v.hoiCh','Chân cột',t,refCh||ph0)+sfld('v.hoiDd','Đỉnh cột (trống = như chân)',t,get(cur,'v.hoiCh')||refDd||ph0):sfld('v.hoiCh','Tiết diện cột (không đổi suốt chiều cao)',t,refCh||ph0);h+='<div class="grid2">'+(vd?fld(['v.hoiZd',bt?'Cao độ đổi tiết diện (trống = không đổi)':'Cao độ đổi tiết diện (trống = vát đều)','num','m','']):'')+(bt?fld(['v.hoiThep','Thép chủ','st','',mid&&get(cur,'v.cotb.1.thep')||'8Φ18']):'')+(t==='ci'?fld(['v.hoiBung','Bụng cột (mặc định vuông góc khung)','seg',['Vuông góc khung','Song song khung'],'Vuông góc khung']):'')+'</div><p class="kh" style="margin-top:8px">Dầm hồi</p>'+sfld('v.hoiDam','Tiết diện dầm hồi','ci','150x100x5x6')+'<div class="grid2">'+fld(['v.hoiLk','Dầm hồi nối cột hồi','seg',['khớp','cứng']])+'</div>';return h+'</div>'}
+function hoiCols(g){return hoiPos(g).filter(y=>y>0.05&&y<g.W-0.05&&!g.Y.some(q=>Math.abs(q-y)<0.05))}
+function drawHoi(s,g){const Wp=s.clientWidth,Hp=s.clientHeight;const sc=SC(),x0=(Wp-g.W*sc)/2,yb=Hp-34;
+ const X=y=>x0+y*sc,Z=z=>yb-z*sc,v=cur.v,kieu=v.hoiKieu||'cột hồi + dầm hồi',hc=hoiCols(g);let h='';const GT=geom(),AX=y=>{const q=GT.Y.findIndex(v=>Math.abs(v-y)<0.01);return q>=0?ABC(q):''};
+ const tl=v.tuongLoai||'',tc=tl==='toàn bộ tôn vách'?0:tl==='toàn bộ tường xây'?(num(v.tuongCao)||Math.min(...g.R.map(r=>r[1]).filter(z=>z>0))):num(v.tuongCao);if(tc)h+=`<rect x="${X(0)}" y="${Z(tc)}" width="${g.W*sc}" height="${tc*sc}" fill="var(--warn)" opacity=".18"/><text x="${X(0)+6}" y="${Z(tc)+14}" font-size="11" fill="var(--mut)">Tường xây ${fmt(tc)} m${tl==='toàn bộ tường xây'?'':', trên tôn vách'}</text>`;
+ const cw=num(v.cuaW),ch=num(v.cuaH),cy=num(v.cuaY);if(cw&&ch&&cy!=null)h+=`<rect x="${X(cy-cw/2)}" y="${Z(ch)}" width="${cw*sc}" height="${ch*sc}" fill="var(--bg)" stroke="currentColor" stroke-dasharray="4 3"/><text x="${X(cy)}" y="${Z(ch/2)}" text-anchor="middle" font-size="11" fill="var(--mut)">Cửa ${fmt(cw)}×${fmt(ch)}</text>`;
+ const V=[...g.Y,...hc].sort((a,b)=>a-b),gk=new Set(String(v.hoiGk||'').split(/[,;\s]+/).map(x=>parseInt(x)-1).filter(x=>x>=0));
+ V.slice(0,-1).forEach((a,i)=>{if(!gk.has(i))return;const b=V[i+1],za=g.at(a)-0.3,zb=g.at(b)-0.3;h+=`<line x1="${X(a)}" y1="${Z(0)}" x2="${X(b)}" y2="${Z(zb)}" stroke="var(--warn)" stroke-width="2"/><line x1="${X(b)}" y1="${Z(0)}" x2="${X(a)}" y2="${Z(za)}" stroke="var(--warn)" stroke-width="2"/>`});
+ const full=kieu!=='cột hồi + dầm hồi';
+ if(full)rafters(g).forEach(r=>{h+=rafPoly(g,r,X,Z)});
+ if(!full){const dd=secH('v.hoiDam','ci')??.15;h+=`<polygon points="${[...g.R,...g.R.map(([y,z])=>[y,z-dd]).reverse()].map(([y,z])=>`${X(y).toFixed(1)},${Z(z).toFixed(1)}`).join(' ')}" fill="var(--card)" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>`}
+ h+=`<polyline points="${g.R.map(([y,z])=>`${X(y)},${Z(z)}`).join(' ')}" fill="none" stroke="var(--acc2)" stroke-width="1.1" stroke-linejoin="round"/>`;
+ const isR=y=>g.R.slice(1,-1).some(([ry,rz],j)=>Math.abs(ry-y)<0.01&&rz>g.R[j][1]+1e-6&&rz>g.R[j+2][1]+1e-6);
+ g.Y.forEach((y,i)=>{const z=g.at(y);h+=colPoly(g,i,X,Z,0,z,z,sc)+`<text x="${X(y)}" y="${yb+20}" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">${AX(y)}</text>`;
+  const rt=y>g.W/2;if(!(i>0&&i<g.Y.length-1&&isR(y))){const D=colDep(g,i),dd=Math.max(D.d0,D.d1),al=i===0?1:i===g.Y.length-1?-1:0,off=al===0?dd/2:dd;h+=`<text x="${rt?X(y-(al<0||al===0?off:0))-8:X(y+(al>0||al===0?off:0))+8}" y="${Z(z*0.62)}" font-size="14" font-weight="700"${HL} text-anchor="${rt?'end':'start'}" fill="var(--mut)">${fmt(z)}</text>`}});
+ const nh=hc.length,fs=13;
+ const hk=hoiKt(),ht=hk==='Ống tròn'?'co':hk==='Hộp'?'hb':hk==='BTCT tròn'?'bc':/^BTCT/.test(hk)?'br':'ci',hpar=v.hoiBung==='Song song khung',hw=b=>{const o=get(cur,b+'__');if(!o)return null;const q=ht==='ci'?(hpar?o.h:o.bf):ht==='br'?o.b:ht==='hb'?o.b:o.D;return num(q)?num(q)/1000:null},hd0=hw('v.hoiCh')??(ht==='ci'?(hpar?.3:.2):ht==='co'?.273:ht==='bc'?.4:.3),hd1=(v.hoiKieu==='kèo như khung giữa'?hw('v.hoiDd'):null)??hd0,hzd=v.hoiKieu==='kèo như khung giữa'?num(v.hoiZd):null,hkind=ht==='co'?{k:'O'}:ht==='hb'?{k:'H'}:ht==='bc'?{k:'BO'}:ht==='br'?{k:'BR'}:{k:'I',p:hpar};
+ hc.forEach((y,j)=>{if(AX(y))h+=`<text x="${X(y)}" y="${yb+20}" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">${AX(y)}</text>`;const tz=g.at(y)-(full&&v.hoiDau==='tựa kèo, chỉ chịu gió'?0.8:0),dz=z=>hzd!=null?(z<hzd?hd0:hd1):hd0+(hd1-hd0)*z/tz,zz=[0];if(hzd!=null&&hzd>0&&hzd<tz)zz.push(hzd-1e-4,hzd);zz.push(tz);h+=`<polygon points="${[...zz.map(z=>[y-dz(z)/2,z]),...zz.map(z=>[y+dz(z)/2,z]).reverse()].map(([a,b])=>`${X(a).toFixed(1)},${Z(b).toFixed(1)}`).join(' ')}" fill="var(--card)" stroke="currentColor" stroke-width="1.1"/>`+secIcon(hkind,X(y),yb-9,[1,0],[0,-1],8);if(!isR(y)){const rt=y>g.W/2;h+=`<text x="${rt?X(y-hd0/2)-6:X(y+hd0/2)+6}" y="${Z(tz/2)}" font-size="14" font-weight="700"${HL} text-anchor="${rt?'end':'start'}" fill="var(--mut)">${fmt(tz)}</text>`}});
+ {const k=cur.k,att=[];if(k.chT==='có'&&g.y0){const r=g.R[1];att.push([r[0],r[1],-1])}if(k.chP==='có'&&num(k.chPw)>0){const r=g.R[g.R.length-2];att.push([r[0],r[1],1])}
+  att.forEach(([y,z,sd])=>{h+=`<circle cx="${X(y)}" cy="${Z(z)}" r="4" fill="var(--warn)"/><text x="${X(y)+sd*8}" y="${Z(z)+18}" text-anchor="${sd>0?'start':'end'}" font-size="14" font-weight="700" fill="var(--warn)"${HL}>${fmt(z)}</text>`})}
+ const CM=cur.v.hoiCm==='có'?cmList(g):[];
+ CM.forEach(cm=>{h+=`<polyline points="${X(cm.a)},${Z(cm.za)} ${X(cm.a)},${Z(cm.t-0.4)} ${X(cm.yc)},${Z(cm.t)} ${X(cm.b)},${Z(cm.t-0.4)} ${X(cm.b)},${Z(cm.zb)}" fill="none" stroke="currentColor" stroke-width="2"/><text x="${X(cm.yc)}" y="${Z(cm.t)-8}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor"${HL}>${fmt(cm.t)}</text><text x="${X(cm.yc)}" y="${Z(g.at(cm.yc))+22}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor"${HL}>${fmt(g.at(cm.yc))}</text>`});
+ g.R.slice(1,-1).forEach(([y,z])=>{if(isR(y)&&!CM.some(c=>Math.abs(c.yc-y)<0.01))h+=`<text x="${X(y)}" y="${Z(z)-10}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor"${HL}>${fmt(z)}</text>`});
+ V.slice(0,-1).forEach((a,i)=>{const b=V[i+1];if((b-a)*sc>26)h+=`<text x="${X((a+b)/2)}" y="${yb+20}" text-anchor="middle" font-size="13" fill="var(--mut)">${fmt(b-a)} m</text>`});
+ g.Y.forEach((y,i)=>h+=secIcon(colKind(g,i),X(y),yb-9,[1,0],[0,-1],8));
+ h+=`<line x1="${X(0)-14}" x2="${X(g.W)+14}" y1="${yb}" y2="${yb}" stroke="currentColor" stroke-opacity=".35"/>`;
+ h+=floorSvg(g,X,Z);
+ if(!hc.length&&!full)h+=`<text x="${Wp-10}" y="18" text-anchor="end" font-size="11" fill="var(--mut)">Nhập bước cột hồi ở mục Đầu hồi</text>`;
+ s.innerHTML=h}
+function draw3d(s,g){const Wp=s.clientWidth,Hp=s.clientHeight;{const er=baysErr();if(er){s.innerHTML=`<text x="${Wp/2}" y="${Hp/2-6}" text-anchor="middle" font-size="15" font-weight="700" fill="#d62f2f">⚠ ${er}</text><text x="${Wp/2}" y="${Hp/2+16}" text-anchor="middle" font-size="12" fill="var(--mut)">Sửa ở mục Trục dọc nhà để vẽ lại 3D</text>`;window.HIT3=[];return}}let b=bays();const ghost=!b.length;window.GHOST=ghost;if(ghost)b=Array(6).fill(6);const Lr=b.reduce((a,c)=>a+c,0),fx=Math.min(1,(g.W||20)*2/(Lr||1)),xs=[0];b.forEach(v=>xs.push(xs.at(-1)+v*fx));const Lx=xs.at(-1);
+ const ca=Math.cos(AZ),sa=Math.sin(AZ),ce=Math.cos(EL),se=Math.sin(EL);const P=(x,y,z)=>{x-=Lx/2;y-=g.W/2;const rx=x*ca-y*sa,ry=x*sa+y*ca;return[rx,-(z*ce+ry*se)]};
+ const L=[],HT=[];let FR=0;const add=(a,b,c)=>{L.push([P(...a),P(...b),c]);if(FR)HT.push([P(...a),P(...b),FR])};const gm=bset(cur.v.gmKh),gc=bset(cur.v.gcKh),GH=geomH(),hc=hoiCols(GH);
+ xs.forEach((x,i)=>{FR=i+1;const end=i===0||i===xs.length-1,ok=ovK(i+1),G=ok?geom(ok):end?GH:g,nc=ok?(cur.ov[i+1].noCol||[]):[];G.Y.forEach((y,j)=>{if(nc.includes(j))return;const sg=ok?null:colSegs(G,j,G.at(y));if(sg)sg.forEach(([a,b])=>add([x,y,a],[x,y,b],end?'e':'f'));else add([x,y,0],[x,y,G.at(y)],ok?'o':end?'e':'f')});G.R.slice(1).forEach((q,j)=>add([x,...G.R[j]],[x,...q],ok?'ro':end?'re':'r'));((end&&cur.v.hoiCm!=='có')?[]:cmList(G,ok||cur.k)).forEach(cm=>{add([x,cm.a,cm.za],[x,cm.a,cm.t-0.4],'c');add([x,cm.a,cm.t-0.4],[x,cm.yc,cm.t],'c');add([x,cm.yc,cm.t],[x,cm.b,cm.t-0.4],'c');add([x,cm.b,cm.t-0.4],[x,cm.b,cm.zb],'c')});if(end)hc.forEach(y=>add([x,y,0],[x,y,g.at(y)],'f'));floors(g).forEach(f=>add([x,f.a,f.z],[x,f.b,f.z],'fl'))});FR=0;floors(g).forEach(f=>[f.a,f.b].forEach(y=>add([0,y,f.z],[Lx,y,f.z],'fl')));
+ {const e0=cur.v.hoiCm==='có'?0:xs[1],e1=cur.v.hoiCm==='có'?Lx:xs[xs.length-2];if(e1>e0)cmList(g).forEach(cm=>[[cm.a,cm.t-0.4],[cm.yc,cm.t],[cm.b,cm.t-0.4]].forEach(([y,z])=>add([e0,y,z],[e1,y,z],'cl')))}
+ const lon=[...g.Y.map(y=>[y,g.at(y)]),...g.R.slice(1,-1)];lon.forEach(([y,z])=>add([0,y,z],[Lx,y,z],'l'));[0,g.W].forEach(y=>add([0,y,0],[Lx,y,0],'g'));
+ const gmE=false,gmS=gm;b.forEach((_,i)=>{const a=xs[i],c=xs[i+1];if(gmS.has(i))g.R.slice(1).forEach((q,j)=>{const p0=g.R[j];if(Math.abs(q[0]-p0[0])<0.01)return;const ln=Math.hypot(q[0]-p0[0],q[1]-p0[1]),n=Math.max(1,Math.round(ln/Math.max(3,b[i]))),pt=t=>[p0[0]+(q[0]-p0[0])*t,p0[1]+(q[1]-p0[1])*t],st=gmE?'gmd':'gm';for(let k=0;k<n;k++){const u=pt(k/n),w=pt((k+1)/n);add([a,...u],[c,...w],st);add([c,...u],[a,...w],st)}});
+  if(gc.has(i))[0,g.W].forEach(y=>{add([a,y,0],[c,y,g.at(y)],'gc');add([c,y,0],[a,y,g.at(y)],'gc')})});
+ const off=Math.max(1.5,Math.min(Lx,g.W)*0.06),ppf=Wp*0.7/xs.length,stp=Math.max(1,Math.ceil(30/ppf)),fewB=ppf<46,LB=[];xs.forEach((x,i)=>{if(i%stp===0||i===xs.length-1)LB.push([P(x,-off,0),String(i+1),'n'])});if(!ghost){const M=v=>fmt(v)+'<tspan font-size="10">m</tspan>';if(!fewB)b.forEach((v,i)=>LB.push([P((xs[i]+xs[i+1])/2,-off*2.6,0),M(v),'d']));else{const n=b.length,mid=b.slice(1,-1),cnt=mid.length;LB.push([P((xs[0]+xs[1])/2,-off*2.6,0),M(b[0]),'d']);if(n>1)LB.push([P((xs[n-1]+xs[n])/2,-off*2.6,0),M(b[n-1]),'d']);if(cnt){const typ=mid.slice().sort((a,c)=>mid.filter(x=>x===c).length-mid.filter(x=>x===a).length)[0];LB.push([P((xs[1]+xs[n-1])/2,-off*2.6,0),M(typ)+(mid.every(x=>x===typ)?'<tspan font-size="10"> × '+cnt+'</tspan>':''),'d'])}}}g.Y.forEach((y,j)=>LB.push([P(Lx+off*1.6,y,0),ABC(j),'c']));
+ g.Y.forEach(y=>L.unshift([P(-off*0.6,y,0),P(Lx+off*0.9,y,0),'gr']));xs.forEach(x=>L.unshift([P(x,-off*0.6,0),P(x,g.W+off*0.6,0),'gr']));let mx=1e9,Mx=-1e9,my=1e9,My=-1e9;L.forEach(([p,q])=>[p,q].forEach(([u,w])=>{mx=Math.min(mx,u);Mx=Math.max(Mx,u);my=Math.min(my,w);My=Math.max(My,w)}));LB.forEach(([[u,w]])=>{mx=Math.min(mx,u-8/1);Mx=Math.max(Mx,u);my=Math.min(my,w);My=Math.max(My,w)});
+ const sc=Math.min((Wp-30)/(Mx-mx||1),(Hp-40)/(My-my||1)),ox=(Wp-(Mx-mx)*sc)/2-mx*sc,oy=(Hp-(My-my)*sc)/2-my*sc+6;
+ const many=xs.length>16;const st={f:many?'stroke="currentColor" stroke-width="1" stroke-opacity=".45"':'stroke="currentColor" stroke-width="1.6"',e:'stroke="currentColor" stroke-width="2.4"',h:'stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3"',r:many?'stroke="var(--acc2)" stroke-width="1.2" stroke-opacity=".55"':'stroke="var(--acc2)" stroke-width="2"',l:'stroke="var(--mut)" stroke-width="1"',g:'stroke="var(--mut)" stroke-opacity=".5"',gm:'stroke="#1f9d55" stroke-width="1.6"',gmd:'stroke="#1f9d55" stroke-width="1.2" stroke-dasharray="4 3" stroke-opacity=".45"',gc:'stroke="var(--warn)" stroke-width="1.6"',o:'stroke="#2f6fd6" stroke-width="2.2"',re:'stroke="var(--acc2)" stroke-width="2.2"',c:many?'stroke="currentColor" stroke-width="1" stroke-opacity=".45"':'stroke="currentColor" stroke-width="1.4"',cl:'stroke="var(--mut)" stroke-width="1"',ro:'stroke="#2f6fd6" stroke-width="2.4"',gr:'stroke="#2f9bd6" stroke-width="0.9" stroke-dasharray="5 4" stroke-opacity=".7"',fl:'stroke="#2f6fd6" stroke-width="1.6" stroke-opacity=".8"'};
+ s.innerHTML=L.map(([p,q,c])=>`<line x1="${(ox+p[0]*sc).toFixed(1)}" y1="${(oy+p[1]*sc).toFixed(1)}" x2="${(ox+q[0]*sc).toFixed(1)}" y2="${(oy+q[1]*sc).toFixed(1)}" ${st[c]}/>`).join('')+((window.HIT3=HT.map(([p,q,f])=>[ox+p[0]*sc,oy+p[1]*sc,ox+q[0]*sc,oy+q[1]*sc,f])),'')+HT.map(([p,q,f])=>`<line x1="${(ox+p[0]*sc).toFixed(1)}" y1="${(oy+p[1]*sc).toFixed(1)}" x2="${(ox+q[0]*sc).toFixed(1)}" y2="${(oy+q[1]*sc).toFixed(1)}" data-fr="${f}" stroke="${String(f)===String(DLGF)?'#d62f2f':'rgba(0,0,0,0)'}" stroke-width="${String(f)===String(DLGF)?3:22}" stroke-linecap="round" style="cursor:pointer"/>`).join('')+
+  LB.map(([[u,w],t,c])=>`<text x="${(ox+u*sc).toFixed(1)}" y="${(oy+w*sc+5).toFixed(1)}" text-anchor="middle" font-size="${c==='c'||c==='t'?14:c==='d'?12:13}" font-weight="${c==='d'?600:800}" fill="${c==='c'||c==='t'||c==='n'?'currentColor':c==='d'?'#2f6fd6':'var(--mut)'}"${HL}>${t}</text>`).join('')+`<text x="12" y="40" font-size="12" font-weight="700" fill="currentColor">Rộng ${fmt(g.W)} m${ghost?'':' · Dài '+fmt(Lr)+' m'}</text>${!ghost&&fx<0.999?'<text x="12" y="55" font-size="11" fill="var(--mut)">Chiều dọc vẽ thu ngắn</text>':''}`+`<text x="${Wp-12}" y="${Hp-10}" text-anchor="end" font-size="11" fill="var(--mut)">${ghost?'Vẽ tạm 6 khoang · ':''}Xanh lá: giằng mái · Cam: giằng cột · Xanh: khung khác, sàn</text>`}
+function ridges(g){return g.R.slice(1,-1).map((p,j)=>[p,g.R[j],g.R[j+2]]).filter(([p,a,b])=>p[1]>a[1]+1e-6&&p[1]>b[1]+1e-6).map(([p])=>p)}
+function cmSync(key){const m=key.match(/^k\.(?:m\.(\d+)\.)?(hN|cmH|cmD)$/);if(!m)return;const K=cur.k,i=m[1]?+m[1]:0,f=m[2],P=q=>mk(K,i,q),G=q=>num(get(cur,P(q))),r=x=>String(Math.round(x*1000)/1000).replace('.',','),setV=(q,v)=>{put(cur,P(q),v);document.querySelectorAll(`[data-k="${P(q)}"]`).forEach(x=>{if(x!==document.activeElement)x.value=v})};if(f==='cmH'&&G('cmH')==null){setV('cmD','');return}const hN=G('hN');if(hN==null)return;
+ if(f==='cmD'){const d=G('cmD');setV('cmH',d!=null?r(hN+d):'')}else{const t=G('cmH');if(t!=null)setV('cmD',r(t-hN));else if(f==='hN'&&G('cmD')!=null)setV('cmH',r(hN+G('cmD')))}}
+function yNdef(){if(cur.k.roof==='moi'&&cur.k.spans.length>1)return fmt((spV(cur.k,0)||0)/2);const t=cur.k.spans.reduce((a,v,i)=>a+(spV(cur.k,i)||0),0);return t?fmt(t/2):''}
+function cmTxt(){const L=cmList(geom());if(L.length===1&&num(cur.k.cmH)!=null&&num(cur.k.cmD)!=null)return '';return L.length?`Đỉnh nóc gió dùng để vẽ: ${L.map(c=>fmt(c.t)+' m').join(', ')}${num(cur.k.cmD)==null?' (đang lấy mặc định cao 2 m)':''}`:'Nhập bề rộng để vẽ nóc gió. Chiều cao mặc định 2 m nếu chưa nhập.'}
+function cmList(g,k){k=k||cur.k;if(k.cm!=='có'||k.roof==='lech')return[];const w=num(k.cmW);if(!w)return[];const rs=ridges(g),hN=num(k.hN),dD=num(k.cmD),dH=dD!=null?dD:(num(k.cmH)!=null&&hN!=null?num(k.cmH)-hN:2);const sel=Array.isArray(k.cmN)?k.cmN:rs.map((_,i)=>i+1);
+ const per=i=>{if(k.roof!=='moi'||!i)return dH;const d=num(mv(k,i,'cmD'));if(d!=null)return d;const t=num(mv(k,i,'cmH')),n=num(mv(k,i,'hN'))??hN;return t!=null&&n!=null?t-n:dH};return rs.map((p,i)=>[p,i]).filter(([,i])=>sel.includes(i+1)).map(([p,i])=>{const yc=p[0],t=p[1]+per(i);return{a:yc-w/2,b:yc+w/2,yc,t,za:g.at(yc-w/2),zb:g.at(yc+w/2)}})}
+function cmGeo(g,k){return cmList(g,k)[0]||null}
+const HL=' paint-order="stroke" stroke="var(--card)" stroke-width="4" stroke-linejoin="round"';
+function floors(g){const k=cur.k,nt=+k.tang||1,out=[];for(let t=2;t<=nt;t++){const z=num(k['sz'+t]);if(z==null)continue;let a=g.E[g.i0],b=g.E[g.i0+k.spans.length]??g.W;const m=String(k['sp'+t]||'').toUpperCase().match(/([A-Z])\s*[-–]\s*([A-Z])/);if(m){const i=m[1].charCodeAt(0)-65,j=m[2].charCodeAt(0)-65;if(g.Y[i]!=null&&g.Y[j]!=null){a=g.Y[Math.min(i,j)];b=g.Y[Math.max(i,j)]}}out.push({t,z,a,b})}return out}
+function floorSvg(g,X,Z){return floors(g).map(f=>`<line x1="${X(f.a)}" x2="${X(f.b)}" y1="${Z(f.z)}" y2="${Z(f.z)}" stroke="#2f6fd6" stroke-width="1.6"/><text x="${X(f.a)+(X(f.b)-X(f.a))*0.25}" y="${Z(f.z)-6}" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fd6"${HL}>Sàn T${f.t} +${fmt(f.z)}</text>`).join('')}
+function colKind(g,gi){const j=gi-g.i0,N=colN(),vl=cur.v.cotVL||'Thép';if(j<0||j>N+1)return{k:'I',p:true};
+ if(vl!=='Thép'){const B=(cur.v.cotb||{})[j]||{},r=colRef(j),kb=B.kieu||(r!=null?((cur.v.cotb||{})[r]||{}).kieu:'');return{k:kb==='Tròn'?'BO':'BR'}}
+ const kt=colKieu(j);if(kt==='Ống tròn')return{k:'O'};if(kt==='Hộp')return{k:'H'};const mid=j>0&&j<=N,b=((cur.v.cot||{})[j]||{}).bung||'';return{k:'I',p:!(mid&&/vuông|⊥/i.test(b))}}
+function secIcon(c,x,y,U,V,s){const P=(a,b)=>[(x+(a*U[0]+b*V[0])*s).toFixed(1),(y+(a*U[1]+b*V[1])*s).toFixed(1)].join(','),L=(p)=>`<polyline points="${p.map(q=>P(...q)).join(' ')}" fill="none" stroke="#d62f2f" stroke-width="2"/>`,circ=(f)=>`<polygon points="${Array.from({length:16},(_,i)=>P(Math.cos(i/8*Math.PI),Math.sin(i/8*Math.PI))).join(' ')}" fill="${f?'#d62f2f':'var(--card)'}" fill-opacity="${f?.55:1}" stroke="#d62f2f" stroke-width="2"/>`,rect=(w,hh,f)=>`<polygon points="${[[-w,-hh],[w,-hh],[w,hh],[-w,hh]].map(q=>P(...q)).join(' ')}" fill="${f?'#d62f2f':'var(--card)'}" fill-opacity="${f?.55:1}" stroke="#d62f2f" stroke-width="2"/>`;
+ if(c.k==='O')return circ(0);if(c.k==='BO')return circ(1);if(c.k==='H')return rect(1,1,0);if(c.k==='BR')return rect(1,.7,1);
+ return `<polygon points="${[[-1,-.8],[1,-.8],[1,.8],[-1,.8]].map(q=>P(...q)).join(' ')}" fill="var(--card)" stroke="none"/>`+(c.p?L([[-1,0],[1,0]])+L([[-1,-.75],[-1,.75]])+L([[1,-.75],[1,.75]]):L([[0,-1],[0,1]])+L([[-.75,-1],[.75,-1]])+L([[-.75,1],[.75,1]]))}
+function secH(base,t){const o=get(cur,base+'__');if(!o)return null;const v=num(t==='br'?o.h:t==='co'||t==='bc'?o.D:o.h);return v?v/1000:null}
+function colDep(g,gi){const N=colN(),j=Math.abs(g.Y[gi]-g.E[g.i0+g.nm])<1e-6?N+1:gi-g.i0;if(j<0||j>N+1)return{d0:.3,d1:.3,zd:null};const vl=cur.v.cotVL||'Thép',r=colRef(j);let d0,d1,zd;
+ if(vl==='Bê tông cốt thép'){const B=(cur.v.cotb||{})[j]||{},kb=B.kieu||(r!=null?((cur.v.cotb||{})[r]||{}).kieu:''),t=kb==='Tròn'?'bc':'br';d0=secH(`v.cotb.${j}.ch`,t)??(r!=null?secH(`v.cotb.${r}.ch`,t):null)??.4;d1=secH(`v.cotb.${j}.dd`,t)??d0;zd=num(B.zd)}
+ else{const kt=colKieu(j),t=kt==='Ống tròn'?'co':kt==='Hộp'?'hb':'ci';d0=secH(`v.cot.${j}.ch`,t)??(r!=null?secH(`v.cot.${r}.ch`,t):null)??.3;d1=secH(`v.cot.${j}.dd`,t)??(r!=null&&!get(cur,`v.cot.${j}.ch__`)?secH(`v.cot.${r}.dd`,t):null)??d0;zd=num(((cur.v.cot||{})[j]||{}).zd)}
+ return{d0,d1,zd}}
+function colPoly(g,gi,X,Z,z0,z1,ztop,sc){const y=g.Y[gi],D=colDep(g,gi),last=g.Y.length-1,al=gi===0?1:gi===last?-1:0,dz=z=>D.zd!=null?(z<D.zd?D.d0:D.d1):D.d0+(D.d1-D.d0)*(z/ztop);
+ const xs=(z)=>{const d=dz(z);return al>0?[y,y+d]:al<0?[y-d,y]:[y-d/2,y+d/2]};const zz=[z0];if(D.zd!=null&&D.zd>z0&&D.zd<z1)zz.push(D.zd-1e-4,D.zd);zz.push(z1);
+ const L=zz.map(z=>[xs(z)[0],z]),R=zz.map(z=>[xs(z)[1],z]).reverse();return `<polygon points="${[...L,...R].map(([a,b])=>`${X(a).toFixed(1)},${Z(b).toFixed(1)}`).join(' ')}" fill="var(--card)" stroke="currentColor" stroke-width="1.1"/>`}
+function rafters(g){const ml=g.E[g.i0],mr=g.E[g.i0+g.nm],P=g.R.filter(([y])=>y>=ml-1e-6&&y<=mr+1e-6),out=[];if(P.length<2)return out;
+ const isMax=k=>(k===0||P[k][1]>P[k-1][1]+1e-6)&&(k===P.length-1||P[k][1]>P[k+1][1]+1e-6),isMin=k=>(k===0||P[k][1]<P[k-1][1]-1e-6)&&(k===P.length-1||P[k][1]<P[k+1][1]-1e-6);
+ const mx=P.map((_,k)=>k).filter(k=>isMax(k)&&k>0&&k<P.length-1);
+ if(!mx.length){const up=P.at(-1)[1]>=P[0][1];out.push({m:0,side:'T',a:up?P[0][0]:P.at(-1)[0],b:up?P.at(-1)[0]:P[0][0],mono:true});return out}
+ mx.forEach((k,m)=>{let l=k-1;while(l>0&&!isMin(l))l--;let r=k+1;while(r<P.length-1&&!isMin(r))r++;out.push({m,side:'T',a:P[l][0],b:P[k][0]},{m,side:'P',a:P[r][0],b:P[k][0]})});return out}
+function kv(m,side,q){const o=(cur.keo2||{})[m]||{},v=o[q+side];if(v!=null&&String(v).trim()!=='')return v;if(side==='P')return kv(m,'T',q);if(m>0)return kv(0,'T',q);return ''}
+function kcRef(m,side){const o=(cur.keo2||{})[m]||{},v=o['c'+side];if(v)return v;if(side==='P')return kcRef(m,'T');if(m>0)return kcRef(0,'T');return ''}
+function rafPoly(g,r,X,Z){const L=Math.abs(r.b-r.a),dir=Math.sign(r.b-r.a)||1;let H=String(kv(r.m,r.side,'h')).split(/[-–;\s]+/).map(num).filter(x=>x);if(H.length<2)H=[400,400];
+ let Ps=String(kv(r.m,r.side,'p')).split(/[;\s]+/).map(num).filter(x=>x!=null);if(Ps.length===H.length-2)Ps=[0,...Ps,L];else Ps=H.map((_,j)=>L*j/(H.length-1));
+ const pts=H.map((h,j)=>[Math.min(Ps[j],L),h/1000]);const ys=[...new Set([...pts.map(q=>q[0]),...g.R.map(q=>Math.abs(q[0]-r.a)).filter(u=>u>1e-6&&u<L-1e-6&&g.R.some(w=>Math.abs(w[0]-(r.a+dir*u))<1e-6))])].sort((u,v)=>u-v);
+ const dep=u=>{for(let k=1;k<pts.length;k++)if(u<=pts[k][0]+1e-6){const[q0,d0]=pts[k-1],[q1,d1]=pts[k];return d0+(d1-d0)*(q1>q0?(u-q0)/(q1-q0):0)}return pts.at(-1)[1]};
+ const Y=u=>r.a+dir*u,sp=pts.map(q=>q[0]).filter(u=>u>1e-3).map(u=>`<line x1="${X(Y(u)).toFixed(1)}" x2="${X(Y(u)).toFixed(1)}" y1="${Z(g.at(Y(u))).toFixed(1)}" y2="${Z(g.at(Y(u))-dep(u)).toFixed(1)}" stroke="var(--acc2)" stroke-width="1.1"/>`).join('');return `<polygon points="${ys.map(u=>`${X(Y(u)).toFixed(1)},${Z(g.at(Y(u))).toFixed(1)}`).join(' ')} ${ys.slice().reverse().map(u=>`${X(Y(u)).toFixed(1)},${Z(g.at(Y(u))-dep(u)).toFixed(1)}`).join(' ')}" fill="var(--card)" stroke="var(--acc2)" stroke-width="1.1" stroke-linejoin="round"/>`+sp}
+function keoPoly(g,i,X,Z){const a=g.E[i+g.i0],b=g.E[i+g.i0+1];if(a==null||b==null)return '';const p=keoPts(i)||[[0,400],[b-a,400]],ys=[...new Set([...p.map(q=>a+q[0]),...g.R.map(r=>r[0]).filter(y=>y>a+1e-6&&y<b-1e-6)])].sort((u,v)=>u-v);
+ const dep=y=>{const u=y-a;for(let k=1;k<p.length;k++)if(u<=p[k][0]+1e-6){const[q0,d0]=p[k-1],[q1,d1]=p[k];return(d0+(d1-d0)*(q1>q0?(u-q0)/(q1-q0):0))/1000}return p.at(-1)[1]/1000};
+ return `<polygon points="${ys.map(y=>`${X(y).toFixed(1)},${Z(g.at(y)).toFixed(1)}`).join(' ')} ${ys.slice().reverse().map(y=>`${X(y).toFixed(1)},${Z(g.at(y)-dep(y)).toFixed(1)}`).join(' ')}" fill="var(--card)" stroke="var(--acc2)" stroke-width="1.1" stroke-linejoin="round"/>`}
+function drawCat(s,g){const Wp=s.clientWidth,Hp=s.clientHeight;let ridgeSkip=null;
+ const sc=SC(),x0=(Wp-g.W*sc)/2,yb=Hp-34;
+ const X=y=>x0+y*sc,Z=z=>yb-z*sc;let h=`<line x1="${X(0)-14}" x2="${X(g.W)+14}" y1="${yb}" y2="${yb}" stroke="currentColor" stroke-opacity=".35"/>`;
+ g.Y.forEach((y,i)=>{const z=g.at(y),sg=colSegs(g,i,z);if(sg){h+=`<line x1="${X(y)}" x2="${X(y)}" y1="${yb}" y2="${Z(z)}" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/>`+sg.map(([a,b])=>colPoly(g,i,X,Z,a,b,z,sc)).join('')+`<text x="${X(y)}" y="${yb+20}" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">${ABC(i)}</text>`;return}h+=colPoly(g,i,X,Z,0,z,z,sc)+`<text x="${X(y)}" y="${yb+20}" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">${ABC(i)}</text>`;
+  const mainR=g.Y.findIndex(q=>Math.abs(q-g.E[g.i0+g.nm])<1e-6),dup=(i>g.i0&&i<mainR)||i>0&&i<g.Y.length-1&&g.R.slice(1,-1).some(([ry,rz],j)=>Math.abs(ry-y)<0.01&&rz>g.R[j][1]+1e-6&&rz>g.R[j+2][1]+1e-6);const rt=y>g.W/2;if(!dup){const D=colDep(g,i),dd=Math.max(D.d0,D.d1),al=i===0?1:i===g.Y.length-1?-1:0,off=al===0?dd/2:dd;h+=`<text x="${rt?X(y-(al<0||al===0?off:0))-8:X(y+(al>0||al===0?off:0))+8}" y="${Z(z/2)}" font-size="14" font-weight="700"${HL} text-anchor="${rt?'end':'start'}" fill="var(--mut)">${fmt(z)}</text>`}});
+ rafters(g).forEach(r=>{h+=rafPoly(g,r,X,Z)});
+ h+=`<polyline points="${g.R.map(([y,z])=>`${X(y)},${Z(z)}`).join(' ')}" fill="none" stroke="var(--acc2)" stroke-width="1.1" stroke-linejoin="round"/>`;
+ {const k=cur.k,att=[];if(k.chT==='có'&&g.y0){const r=g.R[1];att.push([r[0],r[1],-1])}if(k.chP==='có'&&num(k.chPw)>0){const r=g.R[g.R.length-2];att.push([r[0],r[1],1])}
+  att.forEach(([y,z,sd])=>{h+=`<circle cx="${X(y)}" cy="${Z(z)}" r="4" fill="var(--warn)"/><text x="${X(y)+sd*8}" y="${Z(z)+18}" text-anchor="${sd>0?'start':'end'}" font-size="14" font-weight="700" fill="var(--warn)"${HL}>${fmt(z)}</text>`})}
+ {const L=cmList(g);ridgeSkip=L.map(c=>c.yc);L.forEach(c=>{h+=`<polyline points="${X(c.a)},${Z(c.za)} ${X(c.a)},${Z(c.t-0.4)} ${X(c.yc)},${Z(c.t)} ${X(c.b)},${Z(c.t-0.4)} ${X(c.b)},${Z(c.zb)}" fill="none" stroke="currentColor" stroke-width="2"/><text x="${X(c.yc)}" y="${Z(c.t)-8}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor"${HL}>${fmt(c.t)}</text><text x="${X(c.yc)}" y="${Z(g.at(c.yc))+22}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor"${HL}>${fmt(g.at(c.yc))}</text>`})}
+ g.R.slice(1,-1).forEach(([y,z],j)=>{const pv=g.R[j],nx=g.R[j+2];if(z>pv[1]+1e-6&&z>nx[1]+1e-6&&!(ridgeSkip||[]).some(q=>Math.abs(q-y)<0.01))h+=`<text x="${X(y)}" y="${Z(z)-10}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor"${HL}>${fmt(z)}</text>`});
+ g.S.forEach((sp,i)=>{const a=X(g.Y[i]),b=X(g.Y[i+1]);h+=`<text x="${(a+b)/2}" y="${yb+20}" text-anchor="middle" font-size="13" fill="var(--mut)">${fmt(sp)} m</text>`});h+=floorSvg(g,X,Z);g.Y.forEach((y,i)=>{if(colSegs(g,i,g.at(y))?.[0]?.[0]>0)return;h+=secIcon(colKind(g,i),X(y),yb-9,[1,0],[0,-1],8)});h+=`<text x="${Wp-10}" y="18" text-anchor="end" font-size="11" fill="#d62f2f">Ký hiệu đỏ: tiết diện cột nhìn từ trên</text>`;
+s.innerHTML=h}
+function plan(g){
+ const p=$('#sp'),Wq=p.clientWidth,Hq=p.clientHeight,b=bays();if(!b.length){p.innerHTML=g.W?`<text x="16" y="${Hq/2}" font-size="13" fill="var(--mut)">Mặt bằng trục hiện khi nhập bước khung</text>`:'';return}
+ const Lx=b.reduce((a,c)=>a+c,0),sx=(Wq-40)/Lx,syy=(Hq-44)/g.W,xs=[0];b.forEach(v=>xs.push(xs.at(-1)+v));
+ const gm=bset(cur.v.gmKh),gc=bset(cur.v.gcKh);let q='';
+ b.forEach((_,i)=>{const a=20+xs[i]*sx,w=b[i]*sx;if(gm.has(i))q+=`<rect x="${a}" y="16" width="${w}" height="${g.W*syy}" fill="#1f9d55" opacity=".35"/>`;if(gc.has(i))q+=`<rect x="${a}" y="${16+g.W*syy-4}" width="${w}" height="8" fill="var(--warn)"/>`});
+ g.Y.forEach(y=>q+=`<line x1="20" x2="${20+Lx*sx}" y1="${16+y*syy}" y2="${16+y*syy}" stroke="var(--mut)" stroke-opacity=".5"/>`);
+ const step=Math.ceil(xs.length/ (Wq/26));xs.forEach((x,i)=>{q+=`<line x1="${20+x*sx}" x2="${20+x*sx}" y1="16" y2="${16+g.W*syy}" stroke="currentColor" stroke-width="${i===0||i===xs.length-1?2.5:1.2}"/>`;if(i%step===0||i===xs.length-1)q+=`<text x="${20+x*sx}" y="${Hq-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${i+1}</text>`});
+ b.forEach((v,i)=>{if(v*sx>22)q+=`<text x="${20+(xs[i]+v/2)*sx}" y="${Hq-20}" text-anchor="middle" font-size="10" fill="var(--mut)">${fmt(v)}<tspan font-size="8">m</tspan></text>`});g.Y.forEach((y,j)=>q+=`<text x="10" y="${16+y*syy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">${ABC(j)}</text>`);q+=`<text x="20" y="11" font-size="11" font-weight="700" fill="currentColor">Dài ${fmt(Lx)} m · Rộng ${fmt(g.W)} m</text>`;window.HITP=xs.map((x,i)=>[20+x*sx,i+1]);xs.forEach((x,i)=>q+=`<rect x="${20+x*sx-9}" y="8" width="18" height="${g.W*syy+16}" fill="${String(i+1)===String(DLGF)?'#d62f2f':'rgba(0,0,0,0)'}" fill-opacity="${String(i+1)===String(DLGF)?.35:0}" data-fr="${i+1}" style="cursor:pointer"/>`);
+ Object.keys(cur.ov||{}).forEach(t=>{const x=xs[t-1];if(x!=null)q+=`<line x1="${20+x*sx}" x2="${20+x*sx}" y1="12" y2="${20+g.W*syy}" stroke="#2f6fd6" stroke-width="3.5"/>`});
+ p.innerHTML=q+`<text x="${Wq-20}" y="12" text-anchor="end" font-size="11" fill="var(--mut)">Xanh lá: giằng mái · Cam: giằng cột</text>`;
+}
+function bset(t){const r=new Set();String(t||'').split(/[,;]/).forEach(x=>{const m=x.trim().match(/^(\d+)\s*[-–]\s*(\d+)$/);if(m)r.add(Math.min(+m[1],+m[2])-1)});return r}
+const ro=new ResizeObserver(()=>draw());ro.observe($('#fx'));
+ro.observe($('#f3'));
+let LOCK=true;const lockUI=()=>{$('#b3l').textContent=LOCK?'Mở xoay':'Khóa xoay';$('#f3').classList.toggle('lk',LOCK)};lockUI();
+$('#b3l').addEventListener('pointerdown',e=>e.stopPropagation());$('#b3l').addEventListener('click',()=>{LOCK=!LOCK;lockUI()});
+$('#b3r').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#b3r').addEventListener('click',()=>{const a0=AZ,e0=EL,t0=performance.now();const red=matchMedia('(prefers-reduced-motion: reduce)').matches;const st=t=>{const k=red?1:Math.min(1,(t-t0)/450),q=1-(1-k)**3;AZ=a0+(-0.6-a0)*q;EL=e0+(0.45-e0)*q;const g=geom();if(g.W)draw3d($('#s3'),g);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)});
+let drag=null,raf=0;const F3=$('#f3');F3.addEventListener('pointerdown',e=>{MOVED=false;if(LOCK)return;drag=[e.clientX,e.clientY,AZ,EL];F3.setPointerCapture(e.pointerId)});
+F3.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag[0],e.clientY-drag[1])>6)MOVED=true;AZ=drag[2]+(e.clientX-drag[0])/150;EL=Math.max(0.05,Math.min(1.4,drag[3]+(e.clientY-drag[1])/150));if(!raf)raf=requestAnimationFrame(()=>{raf=0;const g=geom();if(g.W)draw3d($('#s3'),g)})});
+['pointerup','pointercancel'].forEach(t=>F3.addEventListener(t,()=>drag=null));
+const segD=(px,py,[x1,y1,x2,y2])=>{const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1;let t=((px-x1)*dx+(py-y1)*dy)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(px-x1-t*dx,py-y1-t*dy)};
+let TD=null;['#f3','#fp'].forEach(q=>{const el=$(q);el.addEventListener('pointerdown',e=>{TD=[e.clientX,e.clientY]},true);
+ el.addEventListener('pointerup',e=>{if(!TD||e.target.closest('button'))return;const mv=Math.hypot(e.clientX-TD[0],e.clientY-TD[1]);TD=null;if(mv>8||MOVED)return;const sv=el.querySelector('svg'),bb=sv.getBoundingClientRect(),px=e.clientX-bb.left,py=e.clientY-bb.top;let best=null,bd=1e9;
+  if(q==='#f3')(window.HIT3||[]).forEach(h=>{const d=segD(px,py,h);if(d<bd){bd=d;best=h[4]}});else (window.HITP||[]).forEach(([x,f])=>{const d=Math.abs(px-x);if(d<bd){bd=d;best=f}});
+  if(best&&bd<(q==='#f3'?32:24))showFrame(best)})});
+$('#form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.mnin!=null){e.preventDefault();e.target.parentElement.querySelector('button').click()}});
+// ---------- storage
+const LS='ks-khung-v1';
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(L))}catch(e){}}
+function touch(re){cur.updated=Date.now();dirty=true;saveLocal();st('Đã lưu trên máy');if(re)render();else{draw();info();steps()}if(DLGF){if(re){$('#dlgB').innerHTML=frameDlg(DLGF)}drawFr()}clearTimeout(timer);timer=setTimeout(sync,1500);fillPick()}
+async function sync(){if(!db||!dirty)return;const c=cur;try{st('Đang lưu lên Claude…');await db.doc('surveys/'+c.id).set(JSON.parse(JSON.stringify(c)));dirty=false;st('Đã lưu, Claude đọc được')}catch(e){st('Chưa lưu được lên Claude, vẫn giữ trên máy')}}
+function st(t){$('#st').textContent=t}
+function setTtl(){$('#ttl').textContent=(cur.ct?cur.ct+' · ':'')+(cur.ten||'Xưởng chưa đặt tên')}
+function fillPick(){const srt=L.slice().sort((a,b)=>b.updated-a.updated),c=$('#ctp'),p=$('#pick');c.innerHTML='';p.innerHTML='';
+ [...new Set(srt.map(s=>s.ct||''))].forEach(t=>c.add(new Option(t||'Chưa có tên công trình',t)));c.add(new Option('+ Công trình mới','__new'));c.value=cur.ct||'';
+ srt.filter(s=>(s.ct||'')===(cur.ct||'')).forEach(s=>p.add(new Option((s.ten||'Chưa đặt tên')+' · '+(s.ngay||''),s.id)));p.value=cur.id}
+function use(s){cur=s;cur.src??={};cur.v??={};if(!cur.v.cot&&(cur.v.cotTrai||cur.v.cotPhai||cur.v.cotGiua)){const sp=x=>{const m=String(x||'').match(/^\s*([\d.,]+)\s*-\s*([\d.,]+)(.*)$/);return m?[m[1]+m[3],m[2]+m[3]]:[x,'']};const n=(cur.k?.spans||[]).length||1;cur.v.cot={};[[0,cur.v.cotTrai],[n,cur.v.cotPhai]].forEach(([j,x])=>{if(x){const[a,b]=sp(x);cur.v.cot[j]={ch:a,dd:b}}});if(cur.v.cotGiua)cur.v.cot[1]={ch:cur.v.cotGiua,kieu:cur.v.cotGiuaKieu==='ống tròn'?'Ống tròn':cur.v.cotGiuaKieu==='hộp'?'Hộp':undefined}}cur.keo??=[];cur.d??={buoc:''};cur.ov??={};if(!cur.ngay)cur.ngay=dmy(new Date());{const m=String(cur.ngay||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)cur.ngay=`${m[3]}/${m[2]}/${m[1]}`}$('#form').innerHTML='';render();fillPick()}
+try{L=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){L=[]}
+if(!L.length)L=[blank()];use(L.slice().sort((a,b)=>b.updated-a.updated)[0]);st('Lưu trên máy');
+(async()=>{try{db=await claude.use('db')}catch(e){db=null}if(!db){st('Chỉ lưu trên máy này');return}
+ const to=setTimeout(()=>st('Mạng chậm, đang lưu trên máy'),10000);
+ try{const q=await db.collection('surveys').get();clearTimeout(to);let ch=false;q.docs.forEach(d=>{const r=d.data(),i=L.findIndex(x=>x.id===r.id);if(i<0){L.push(JSON.parse(JSON.stringify(r)));ch=true}else if(r.updated>L[i].updated){L[i]=JSON.parse(JSON.stringify(r));ch=true}});
+  const remote=new Set(q.docs.map(d=>d.data().id));const pend=L.filter(x=>!remote.has(x.id)&&(x.ten||x.d.buoc));
+  if(ch){saveLocal();use(L.find(x=>x.id===cur.id)||L[0])}
+  for(const x of pend){try{await db.doc('surveys/'+x.id).set(JSON.parse(JSON.stringify(x)))}catch(e){}}
+  try{const m=await db.doc('mau/list').get();if(m.exists&&Array.isArray(m.data().items)&&!MAU.length){MAU=JSON.parse(JSON.stringify(m.data().items));saveMau();render()}else if(MAU.length&&!m.exists)saveMau()}catch(e){}
+  st('Đã kết nối, Claude đọc được')}catch(e){clearTimeout(to);st('Chưa kết nối được, lưu trên máy')}})();
+// ---------- events
+['#form','#dlgB'].forEach(q=>$(q).addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT'||e.target.dataset.mnin!=null)return;e.preventDefault();const a=[...e.target.closest('#form,#dlgB').querySelectorAll('input:not([type=date]),textarea')],i=a.indexOf(e.target);if(a[i+1]){a[i+1].focus();a[i+1].select?.()}else e.target.blur()}));
+$('#form').addEventListener('change',e=>{if(e.target.dataset.k!=='d.nTruc')return;const n=num(e.target.value);if(n!=null&&(n<2||Math.round(n)!==n)){const v=String(Math.max(2,Math.round(n)));cur.d.nTruc=v;document.querySelectorAll('[data-k="d.nTruc"]').forEach(x=>x.value=v);touch(false);st('Số trục dọc nhà tối thiểu 2, đã đặt lại '+v)}});
+['#form','#dlgB'].forEach(q=>$(q).addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.dataset.fmt==='date'){const d=e.target.value.replace(/\D/g,'').slice(0,8);e.target.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d}e.target.closest('.f')?.classList.remove('miss');if(e.target.dataset.date){const m=e.target.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return;const v=`${m[3]}/${m[2]}/${m[1]}`;put(cur,k,v);e.target.previousElementSibling.value=v;touch(false);return}document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>{if(x!==e.target&&!x.dataset.date)x.value=e.target.value});put(cur,k,e.target.value);if(e.target.dataset.sec)secSync(k,e.target.dataset.sec);if(k==='ten'||k==='ct')setTtl();if(/^d\.(buoc|nTruc|bG|bT|bP)$/.test(k)&&$('#ovWrap'))$('#ovWrap').innerHTML=ovIn();if(/^k\.(m\.\d+\.)?(hN|cmH|cmD)$/.test(k))cmSync(k);if(k==='k.cgN'){touch(true);const el=document.querySelector('[data-k="k.cgN"]');if(el){el.focus();const L=el.value.length;try{el.setSelectionRange(L,L)}catch(_){}}return}touch(false)}));
+['#form','#dlgB'].forEach(q=>$(q).addEventListener('click',e=>{const md=e.target.closest('[data-mndel]');if(md){const g=md.dataset.mndel,o=md.dataset.o,x=cur.v.htMNx||{};x[g]=(x[g]||[]).filter(t=>t!==o);if(Array.isArray(cur.v.htMN))cur.v.htMN=cur.v.htMN.filter(t=>t!==o);touch(true);return}const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.p!=null&&b.classList.contains('ph')){const i=+b.dataset.p;if(OPEN===i){OPEN=-1;try{localStorage.setItem('ks-open',-1)}catch(_){}render()}else openPan(i);return}
+ if(b.dataset.ovt){const t=b.dataset.ovt;cur.ov??={};if(cur.ov[t])delete cur.ov[t];else cur.ov[t]={spans:cur.k.spans.slice(),noCol:[]};touch(true);return}
+ if(b.dataset.ova){const o=cur.ov[b.dataset.ova];o.spans.push('');touch(true);return}
+ if(b.dataset.ovd){const o=cur.ov[b.dataset.ovd];if(o.spans.length>1){o.spans.pop();o.noCol=(o.noCol||[]).filter(j=>j<o.spans.length)}touch(true);return}
+ if(b.dataset.ovc){const o=cur.ov[b.dataset.ovc],j=+b.dataset.j;o.noCol??=[];o.noCol=o.noCol.includes(j)?o.noCol.filter(x=>x!==j):[...o.noCol,j];touch(true);return}
+ if(b.dataset.ovcp){const t=b.dataset.ovcp;DLGF=null;dlg(`<b>Chép khung trục ${esc(t)} sang các trục</b><p class="hint" style="margin:6px 0">Gõ số trục, cách nhau dấu phẩy, hoặc khoảng như 5-9.</p><input id="cpT" placeholder="5-9, 12"><div class="seg" style="margin-top:10px"><button class="pri" id="cpOk">Chép</button><button data-x="1">Đóng</button></div>`);$('#cpOk').onclick=()=>{const n=bays().length+1;String($('#cpT').value).split(/[,;\s]+/).forEach(x=>{const m=x.match(/^(\d+)(?:-(\d+))?$/);if(!m)return;for(let i=+m[1];i<=+(m[2]||m[1]);i++)if(i>=1&&i<=n&&String(i)!==t)cur.ov[i]=JSON.parse(JSON.stringify(cur.ov[t]))});$('#dlg').classList.remove('show');touch(true)};return}
+ if(b.dataset.done!=null){const i=+b.dataset.done,nx=()=>openPan(i<PAN.length-1?i+1:-1);const miss=[...document.querySelectorAll('.pan.open .f')].map(f=>({f,k:f.querySelector('.src')?.dataset.src,l:f.querySelector('label')?.textContent})).filter(o=>o.k&&!done(o.k));
+  if(!miss.length){nx();return}
+  dlg(`<b>Còn ${miss.length} mục chưa nhập</b><ul style="margin:8px 0;padding-left:20px;max-height:220px;overflow:auto;font-size:14px">${miss.map(o=>`<li>${esc(o.l)}</li>`).join('')}</ul><div class="seg" style="flex-direction:column"><button class="pri" id="mBack">Quay lại nhập</button><button id="mK">Đánh dấu là không xác định (K) rồi sang phần sau</button><button id="mSkip">Để trống, sang phần sau</button></div>`);
+  $('#mBack').onclick=()=>{$('#dlg').classList.remove('show');miss.forEach(o=>o.f.classList.add('miss'));miss[0].f.scrollIntoView({block:'center'});miss[0].f.querySelector('input,textarea')?.focus()};
+  $('#mK').onclick=()=>{miss.forEach(o=>{cur.src[o.k]='K';document.querySelectorAll(`.src[data-src="${o.k}"]`).forEach(x=>{x.dataset.v='K';x.innerHTML=SRCS.K})});$('#dlg').classList.remove('show');touch(false);nx()};
+  $('#mSkip').onclick=()=>{$('#dlg').classList.remove('show');nx()};return}
+ if(b.dataset.src){srcPick(b);return}
+ if(b.dataset.seg){const k=b.dataset.seg,o=b.dataset.o;put(cur,k,get(cur,k)===o?'':o);touch(true);return}
+ if(b.dataset.cgn!=null&&b.dataset.cgn!==undefined&&b.hasAttribute('data-cgn')){cur.k.cgN=+b.dataset.cgn;touch(true);return}
+ if(b.dataset.ctier){const q=`v.cot.${b.dataset.ctier}.t${b.dataset.t}`;put(cur,q,get(cur,q)==='không'?'':'không');touch(true);return}
+ if(b.dataset.ckb){put(cur,`v.cotb.${b.dataset.ckb}.kieu`,b.dataset.o);touch(true);return}
+ if(b.dataset.cco){put(cur,`v.cot.${b.dataset.cco}.co`,b.dataset.v);touch(true);return}
+ if(b.dataset.mnok){const g=b.dataset.mnok,inp=b.parentElement.querySelector('input'),t=inp.value.trim().replace(/^[-•\s]+/,'').replace(/\.$/,'');if(!t)return;const x=cur.v.htMNx||(cur.v.htMNx={});(x[g]=x[g]||[]).includes(t)||x[g].push(t);const a=Array.isArray(cur.v.htMN)?cur.v.htMN:(cur.v.htMN=[]);a.includes(t)||a.push(t);const ord=mnAll().flatMap(x=>x.slice(1));a.sort((p,q)=>ord.indexOf(p)-ord.indexOf(q));touch(true);return}
+ if(b.dataset.mul){const k=b.dataset.mul,a=Array.isArray(get(cur,k))?[...get(cur,k)]:[],o=b.dataset.o,i=a.indexOf(o);i>=0?a.splice(i,1):a.push(o);const ord=mnAll().flatMap(x=>x.slice(1));a.sort((x,y)=>ord.indexOf(x)-ord.indexOf(y));put(cur,k,a);touch(true);return}
+ if(b.dataset.bay){const k=b.dataset.bay,st=bset(get(cur,k)),i=+b.dataset.i;st.has(i)?st.delete(i):st.add(i);put(cur,k,[...st].sort((x,y)=>x-y).map(i=>`${i+1}-${i+2}`).join(', '));touch(true);return}
+ if(b.dataset.hkt){cur.v.hoiKieuCot=b.dataset.hkt;touch(true);return}
+ if(b.dataset.ckt){put(cur,`v.cot.${b.dataset.ckt}.kieu`,b.dataset.o);touch(true);return}
+ if(b.dataset.nt){cur.k.tang=+b.dataset.nt;touch(true);return}
+ if(b.dataset.nn){const n=+b.dataset.nn,k=cur.k;k.n=n;while(k.spans.length<n)k.spans.push('');k.spans.length=n;cur.tpl='';touch(true);return}
+ if(b.dataset.tpl){const t=allT().find(x=>x.id===b.dataset.tpl);if(!t)return;cur.tpl=t.id;Object.assign(cur.k,{chT:'không',chP:'không',cm:'không',cmN:null},JSON.parse(JSON.stringify(t.k)));if(t.keo)cur.keo=JSON.parse(JSON.stringify(t.keo));touch(true);return}
+ if(b.dataset.cmt){cur.k.cm=cur.k.cm==='có'?'không':'có';touch(true);return}
+ if(b.dataset.chs){const q=b.dataset.chs;cur.k[q]=cur.k[q]==='có'?'không':'có';touch(true);return}
+ if(b.dataset.cmn){const rs=ridges(geom());let sel=Array.isArray(cur.k.cmN)?cur.k.cmN.slice():rs.map((_,i)=>i+1);const n=+b.dataset.cmn;sel=sel.includes(n)?sel.filter(x=>x!==n):[...sel,n].sort();cur.k.cmN=sel;touch(true);return}
+ if(b.dataset.mdel){if(!b.classList.contains('cf')){b.classList.add('cf');b.textContent='Xóa?';setTimeout(()=>{if(b.isConnected){b.classList.remove('cf');b.textContent='×'}},3000);return}MAU=MAU.filter(m=>m.id!==b.dataset.mdel);saveMau();render();return}
+ if(b.id==='bMau')mauDlg()}));
+$('#pick').addEventListener('change',e=>{sync();use(L.find(x=>x.id===e.target.value))});
+$('#bNew').addEventListener('click',()=>{sync();const s=blank();s.ct=cur.ct||'';s.v.diachi=cur.v.diachi||'';s.v.diahinh=cur.v.diahinh||'';L.push(s);use(s);saveLocal();document.querySelector('[data-k=ten]').focus()});
+$('#ctp').addEventListener('change',e=>{sync();const v=e.target.value;if(v==='__new'){const s=blank();L.push(s);use(s);saveLocal();document.querySelector('[data-k=ct]').focus();return}
+ use(L.filter(x=>(x.ct||'')===v).sort((a,b)=>b.updated-a.updated)[0])});
+function saveMau(){try{localStorage.setItem('ks-mau-v1',JSON.stringify(MAU))}catch(e){}if(db)db.doc('mau/list').set({items:JSON.parse(JSON.stringify(MAU))}).catch(()=>{})}
+function mauDlg(){const g=geom();dlg(`<b>Lưu khung đang nhập làm mẫu</b><p class="hint" style="margin:6px 0">Đặt tên theo kiểu khung để lần sau nhận ra, ví dụ "2 nhịp 30+30, cột giữa I300".</p><input id="mName" value="${esc(cur.k.n+' nhịp '+cur.k.spans.join('+')+' m')}"><div class="seg" style="margin-top:10px"><button class="pri" id="mOk">Lưu mẫu</button><button data-x="1">Đóng</button></div>${MAU.length?'<div class="grp">Mẫu đã lưu</div>'+MAU.map(m=>`<div class="seg" style="margin-bottom:6px"><span style="flex:1;align-self:center">${esc(m.t)}</span><button data-delm="${esc(m.id)}">Xóa</button></div>`).join(''):''}`);
+ $('#mOk').onclick=()=>{const t=$('#mName').value.trim()||'Mẫu riêng';MAU.push({id:'m'+Date.now().toString(36),t,d:`cao ${fmt(num(cur.k.hL))} m, nóc ${fmt(num(cur.k.hN))} m`,k:JSON.parse(JSON.stringify(cur.k)),keo:JSON.parse(JSON.stringify(cur.keo||[]))});saveMau();$('#dlg').classList.remove('show');render()};
+ document.querySelectorAll('[data-delm]').forEach(b=>b.onclick=()=>{MAU=MAU.filter(m=>m.id!==b.dataset.delm);saveMau();$('#dlg').classList.remove('show');render()})}
+function frameDlg(t){const o=(cur.ov||{})[t];return `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">Khung trục ${esc(t)}</b><button data-x="1">Đóng</button></div><div class="fig" style="height:170px;margin:10px 0"><svg id="dlgSvg"></svg></div>${bays().length?'':'<p class="hint bad">Chưa nhập bước khung ở phần 4 nên số trục đang là tạm.</p>'}`+
+ (o?frameEd(t)+`<div class="seg" style="margin-top:8px"><button type="button" data-ovt="${esc(t)}">Trả về khung điển hình</button></div>`:`<p class="hint" style="margin:4px 0 10px">Đang giống khung điển hình: ${cur.k.spans.map(x=>fmt(num(x))).join(' + ')} m.</p><div class="seg"><button type="button" class="pri" data-ovt="${esc(t)}">Sửa riêng khung này (thêm, bớt nhịp, bỏ cột)</button></div>`)}
+function showFrame(t){DLGF=String(t);dlg(frameDlg(DLGF));$('#dlg>div').classList.add('wideD');drawFr();draw()}
+function drawFr(){const sv=$('#dlgSvg');if(!sv||!DLGF)return;const k=ovK(DLGF)||cur.k,g=geom(k);if(g.W)drawCat(sv,g);const nc=(cur.ov[DLGF]||{}).noCol||[];if(nc.length)sv.querySelectorAll('line[stroke-width="5"]').forEach((l,j)=>{if(nc.includes(j)){l.setAttribute('stroke-dasharray','3 5');l.setAttribute('stroke-width','2')}})}
+function dlg(h){$('#dlgB').innerHTML=h;$('#dlg').classList.add('show')}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.dataset.x){$('#dlg').classList.remove('show');$('#dlg>div').classList.remove('wideD');if(DLGF){DLGF=null;draw()}}});
+function exportObj(){const g=geom(),b=bays();return{...cur,tinh:{beRong:g.W,trucY:g.Y.map((y,i)=>({truc:ABC(i),y,dinhCot:+g.at(y).toFixed(3)})),khoangX:b,chieuDai:b.reduce((a,c)=>a+c,0),keo:g.S.map((_,i)=>keoPts(i))}}}
+$('#bExp').addEventListener('click',async()=>{await sync();const j=JSON.stringify(exportObj(),null,1);
+ dlg(`<b>${esc((cur.ct?cur.ct+' · ':'')+(cur.ten||'Xưởng chưa đặt tên'))}</b><p class="hint" style="margin:6px 0">${db?'Số liệu đã lưu lên Claude. Chỉ cần nhắn tên xưởng trong dự án.':'Sao chép hoặc tải file rồi gửi cho Claude.'}</p><div class="seg"><button class="pri" id="cp">Sao chép</button><button id="dl">Tải JSON</button><button id="del">Xóa xưởng</button><button data-x="1">Đóng</button></div><pre>${esc(j)}</pre>`);
+ $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(j);$('#cp').textContent='Đã sao chép'}catch(e){$('#cp').textContent='Không sao chép được'}};
+ $('#dl').onclick=async()=>{try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:((cur.ct?cur.ct+'_':'')+(cur.ten||'khao_sat')).replace(/[^\w\-]+/g,'_')+'.json',data:j});$('#dl').textContent='Đã tải'}catch(e){$('#dl').textContent='Không tải được'}};
+ $('#del').onclick=async()=>{if($('#del').dataset.c!=='1'){$('#del').dataset.c='1';$('#del').textContent='Bấm lần nữa để xóa';return}
+  const id=cur.id;L=L.filter(x=>x.id!==id);if(db)try{await db.doc('surveys/'+id).delete()}catch(e){}if(!L.length)L=[blank()];saveLocal();use(L[0]);$('#dlg').classList.remove('show')}});
+// ---------- bản offline: đồng bộ Google Drive qua Apps Script
+const DK='ks-drive-v1';let DRV={};try{DRV=JSON.parse(localStorage.getItem(DK)||'{}')}catch(e){DRV={}}DRV.sent=DRV.sent||{};
+const saveDrv=()=>{try{localStorage.setItem(DK,JSON.stringify(DRV))}catch(e){}};
+const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
+const pending=()=>L.filter(s=>s.updated&&(DRV.sent[s.id]||0)<s.updated);
+let drvBusy=false;
+async function driveSync(force){if(drvBusy)return;const p=pending();if(!DRV.url){if(p.length)st(navigator.onLine?'Lưu trên máy · chưa cài Drive':'Không có mạng · đã lưu trên máy');return}
+ if(!navigator.onLine){if(p.length)st('Không có mạng · '+p.length+' xưởng chờ đẩy lên Drive');return}
+ if(!p.length&&!force)return;drvBusy=true;let ok=0;
+ for(const s of (force?L:p)){try{st('Đang đẩy lên Drive…');await fetch(DRV.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:DRV.key||'',id:s.id,ct:s.ct||'',ten:s.ten||'',ngay:s.ngay||'',updated:s.updated,data:s})});DRV.sent[s.id]=s.updated;ok++}catch(e){break}}
+ drvBusy=false;if(ok){DRV.last=Date.now();saveDrv();st('Đã đẩy lên Drive '+hhmm(DRV.last))}else st('Chưa đẩy được lên Drive, sẽ thử lại')}
+setInterval(()=>driveSync(),20000);addEventListener('online',()=>driveSync());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')driveSync()});
+setTimeout(()=>driveSync(),3000);
+$('#bDrive').addEventListener('click',()=>{const p=pending().length;dlg(`<b>Đồng bộ Google Drive</b><p class="hint" style="margin:6px 0">Dán địa chỉ Apps Script (bắt đầu bằng https://script.google.com/…/exec) và mã khoá đã đặt trong script. Khi có mạng, mỗi xưởng sửa xong sẽ tự đẩy lên thư mục "Khao sat iPad" trên Drive; không có mạng thì giữ trên iPad và đẩy sau.</p>
+<label class="hint">Địa chỉ Apps Script</label><input id="dUrl" value="${esc(DRV.url||'')}" placeholder="https://script.google.com/macros/s/…/exec">
+<label class="hint" style="display:block;margin-top:8px">Mã khoá</label><input id="dKey" value="${esc(DRV.key||'')}" placeholder="vd ks2026">
+<p class="hint" style="margin:8px 0">${DRV.last?'Lần đẩy gần nhất: '+hhmm(DRV.last)+'. ':''}${p?p+' xưởng đang chờ đẩy.':'Không có xưởng nào chờ.'} ${navigator.onLine?'Đang có mạng.':'Đang không có mạng.'}</p>
+<div class="seg" style="margin-top:10px"><button class="pri" id="dOk">Lưu và đẩy ngay</button><button id="dAll">Đẩy lại tất cả</button><button data-x="1">Đóng</button></div>`);
+ $('#dOk').onclick=()=>{DRV.url=$('#dUrl').value.trim();DRV.key=$('#dKey').value.trim();saveDrv();$('#dlg').classList.remove('show');driveSync(true)};
+ $('#dAll').onclick=()=>{DRV.url=$('#dUrl').value.trim();DRV.key=$('#dKey').value.trim();DRV.sent={};saveDrv();$('#dlg').classList.remove('show');driveSync(true)}});
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+
+}
+</script></body></html>
