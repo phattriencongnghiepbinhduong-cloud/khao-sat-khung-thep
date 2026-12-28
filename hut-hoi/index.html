@@ -218,7 +218,7 @@ function mapD(s){const W=s.clientWidth,Hp=s.clientHeight;const A0=L.filter(r=>(r
  if(me_)h+=`<circle cx="${me_[0].toFixed(1)}" cy="${me_[1].toFixed(1)}" r="9" fill="${RED}" stroke="var(--bg)" stroke-width="2"/>`+T(me_[0]+(me_[0]>W*0.7?-13:13),me_[1]+4,cur.v.ma||cur.ten||'Đang mở',{w:800,c:RED,a:me_[0]>W*0.7?'end':'start'});
  h+=T(12,Hp-8,'Chạm vào chấm để mở'+(A0.length>P.length?' · '+(A0.length-P.length)+' ống thiếu hoặc sai toạ độ':''),{s:11,c:MUT})+T(W-14,20,'B ↑',{a:'end',s:12,c:MUT,w:700});s.innerHTML=h}
 // một phần vẽ hỏng thì các phần khác và thanh nút vẫn chạy; lỗi hiện thành dòng chữ để chụp gửi
-const BAN='v49';
+const BAN='v50';
 function loiBao(e){const m=(e&&e.message||String(e)).slice(0,160),t=(/(?:html|<anonymous>|srcdoc)[^\n]*?:(\d+:\d+)/.exec(e&&e.stack||'')||[])[1]||'';let b=$('#loiB');if(!b){b=document.createElement('button');b.type='button';b.id='loiB';b.onclick=()=>b.remove();document.body.append(b)}b.textContent=`App gặp lỗi (${BAN}${t?' · '+t:''}): ${m}. Chụp màn hình này gửi lại, chạm để ẩn.`}
 addEventListener('error',e=>{if(e.message&&!/ResizeObserver|Script error/.test(e.message))loiBao(e.error||e)});addEventListener('unhandledrejection',e=>{if(e.reason instanceof TypeError&&!/fetch|load|network/i.test(e.reason.message)||e.reason instanceof ReferenceError||e.reason instanceof RangeError)loiBao(e.reason)});
 const thu=f=>{try{f()}catch(e){console.error(e);loiBao(e)}};
@@ -469,6 +469,10 @@ const MI_={'nón che mưa':'Nón che mưa','co che mưa ngang':'Miệng xả vá
 const huongX=()=>{if(cur.v.kM==='quạt dưới, lọc trên')return'Y+';const a=cur.ong,n=o=>/^[XY]/.test(o?.h||'');if(n(a[0])&&(a[0].lo||'Ống')==='Ống')return a[0].h[0]+(a[0].h[1]==='+'?'-':'+');return a.find(o=>n(o)&&num(o.n)==null)?.h||'X+'};
 // ô v.oxXl đo theo kiểu nào: lệch ngang giữa hai tim ống, hay dọc theo ống; xiL đổi ra chiều dài dọc theo ống
 const xiNg=(v=cur.v)=>(v.oxXk||(v.kM==='quạt dưới, lọc trên'?'lệch ngang':'dọc theo ống'))==='lệch ngang',xiL=(v=cur.v)=>{const L=num(v.oxXl),g=num(v.oxXg);return L!=null&&xiNg(v)&&g>0&&g<89?Math.round(L/Math.cos(g*Math.PI/180)*1000)/1000:L};
+// đoạn xiên của ống xả nằm ngay dưới ống đứng đi xuống: góc phải là số âm, dương là ống quặt ngược lên
+const xienXuong=i=>{const a=cur.ong,o=a[i];return i>0&&tuMai()&&o?.xi==='có'&&a[i-1].h==='Z-'&&xaR().includes(i)};
+// bấm nhầm mất dấu trừ: trả lại góc đã đo ở bảng, chưa có thì chỉ đổi dấu
+function xienDau(){const v=cur.v,a=cur.ong,i=a.findIndex((o,i)=>xienXuong(i)&&num(o.go)>0);if(i<0)return;const g=num(v.oxXg);if(g>0&&g<90&&v.oxXien==='có'){a[i].go=f3(-g);if(xiL()>0)a[i].l=f3(xiL())}else a[i].go=f3(-num(a[i].go));cur.updated=Date.now();Q.add(cur.id);saveLocal()}
 // bản trước cho ống xả lệch về phía thang: mở lại thì đổi sang lệch ra ngoài nhà, khi người đo chưa tự chọn hướng
 function xienKM(){const v=cur.v,a=cur.ong;if(v.kM!=='quạt dưới, lọc trên'||!tuMai()||v.oxXien!=='có'||has(v.oxXh))return;const i=xaR().find(i=>a[i].xi==='có'&&a[i].tt);if(i==null)return;const cua=bgCua();v.oxXh='Y tăng';cur.src['v.oxXh']='Ư';if(cua&&!bgCan().length)bgDung(true);else{XTG=null;xienDoi('v.oxXh');xienDoi('v.oxXk');XTG=null}cur.updated=Date.now();Q.add(cur.id);saveLocal()}
 function xienDoi(k){const v=cur.v,a=cur.ong,xa=xaR(),xi=xa.filter(i=>a[i].xi==='có'),L=xiL(),g=num(v.oxXg),sn=i=>(num(a[i].l)||0)*Math.sin(Math.abs(num(a[i].go)||0)*Math.PI/180),r=dungR();if(xi.length>1)return;
@@ -497,7 +501,8 @@ function dongBo0(k,cu){const v=cur.v,a=cur.ong,one=t=>{const i=a.map((o,i)=>o.lo
    if(k==='v.oxDinh'&&xa.length)dat('ong.0.mi',MI_[v.oxDinh]||'');
    if(k==='v.oxKieu')xa.forEach(i=>dat(`ong.${i}.k`,cap(v.oxKieu||'')));
    if(/^v\.oxX(ien|l|g|h|k)$/.test(k))xienDoi(k)}return}
- const i=+m[1],f=m[2];if(i===li&&/^[dlh]$/.test(f)){const o=a[i],dg=/^Z/.test(o.h||''),q=sz(o.d);if(f==='d'&&q?.D&&isTh())dat('v.nD',f3(q.D));if(f==='d'&&q?.a){dat('v.lW',f3(q.a));dat(dg?'v.lL':'v.lH',f3(q.b))}if(f==='l'&&num(o.l)>0)dat(dg?'v.lH':'v.lL',mm(o.l))}
+ const i=+m[1],f=m[2];if(f==='go'&&xienXuong(i)){const g=Math.abs(num(a[i].go)||0),c=num(v.oxXg)>0?num(v.oxXg):Math.abs(num(cu)||0);if(g>0&&g<90){if(v.oxXien==='có'&&c>0){a[i].go=f3(-c);dat('v.oxXg',f3(g));cur.src['v.oxXg']=cur.src['ong.'+i+'.go']||'Đ';xienDoi('v.oxXg');XTG=null}else a[i].go=f3(-g)}}
+ if(i===li&&/^[dlh]$/.test(f)){const o=a[i],dg=/^Z/.test(o.h||''),q=sz(o.d);if(f==='d'&&q?.D&&isTh())dat('v.nD',f3(q.D));if(f==='d'&&q?.a){dat('v.lW',f3(q.a));dat(dg?'v.lL':'v.lH',f3(q.b))}if(f==='l'&&num(o.l)>0)dat(dg?'v.lH':'v.lL',mm(o.l))}
  if(i===qi&&f==='d'){const q=sz(a[i].d);if(q&&isLT(a[i])){if(q.a){dat('v.qvR',f3(q.a));dat('v.qvC',f3(q.b))}}else if(q?.D)dat('v.qVao',f3(q.D))}if(i===qi&&f==='l'&&num(a[i].l)>0)dat('v.qvD',mm(a[i].l));
  if(i===qi&&f==='qk')dat('v.qLoai',(a[i].qk||'').toLowerCase());
  if(mai&&i===0&&f==='d'){const q=sz(a[0].d);if(q?.a){dat('v.oxDang','chữ nhật');dat('v.oxA',f3(q.a));dat('v.oxB',f3(q.b))}else if(q){dat('v.oxDang','tròn');dat('v.oxD',f3(q.D))}}
@@ -1203,7 +1208,7 @@ function csDat(v){let e=CS.el;if(!e.isConnected){e=document.querySelector(CS.sel
   if(o==='phim'){const el=CS.el,s=CS.sel;csDong();const q=el.isConnected?el:document.querySelector(s);if(q){q.dataset.phim=1;q.inputMode='decimal';q.focus();q.select?.()}return}
   if(o==='ke'){const G=CS.el.closest('#form,#nh,#veB,#ob,.nhx')||document,l=[...G.querySelectorAll('input')].filter(q=>csO(q)&&q.offsetParent),n=l[l.indexOf(CS.el)+1],s=n&&csSel(n);if(!n){csDong();return}n.focus({preventScroll:true});const m=n.isConnected?n:document.querySelector(s);if(m&&document.activeElement!==m)m.focus({preventScroll:true});return}
   const v=CS.el.value.trim(),x=num(v)||0,am=/^-/.test(v),a=Math.abs(x),ng=Math.floor(a+1e-9),le=Math.round((a-ng)*100),g=(n,l)=>(am?'-':'')+String(Math.round(n*100+l)/100).replace('.',',');
-  if(o==='dau'){if(v)csDat(am?v.slice(1):'-'+v);return}if(o[0]==='='){csDat(o.slice(1));return}const[p,w]=o.split(':'),n=+w;
+  if(o==='dau'){if(v)csDat(am?v.slice(1):'-'+v);return}if(o[0]==='='){const s=o.slice(1);csDat(CS.k==='g'&&am&&s[0]!=='-'?'-'+s:s);return}const[p,w]=o.split(':'),n=+w;
   if(p==='m')csDat(g(n,le));else if(p==='t')csDat(g(ng,n*10+le%10));else if(p==='c')csDat(g(ng,Math.floor(le/10)*10+n));else{const q=+p.slice(1);csDat((am?'-':'')+(ng+(n-Math.floor(ng/q)%10)*q))}});
  const tat=()=>document.querySelectorAll('input[inputmode=decimal]').forEach(e=>{if(!e.dataset.phim&&csO(e))e.setAttribute('inputmode','none')});
  let ch=0;new MutationObserver(()=>{if(!ch){ch=1;queueMicrotask(()=>{ch=0;tat()})}}).observe(document.body,{childList:true,subtree:true});tat();
@@ -1292,7 +1297,7 @@ const ord=(a,b)=>(num(a.stt)??1e9)-(num(b.stt)??1e9)||String(a.id).localeCompare
 const grp=()=>L.filter(s=>(s.ct||'')===(cur.ct||'')).sort(ord);
 function fillPick(){const c=$('#ctp');c.innerHTML='';[...new Set(L.map(s=>s.ct||''))].forEach(t=>c.add(new Option(t||'Chưa có tên công trình',t)));c.add(new Option('+ Công trình mới','__new'));c.value=cur.ct||'';const g=grp(),i=g.indexOf(cur);$('#pick').textContent=`Danh mục ${i+1}/${g.length}`;$('#bPrev').disabled=i<=0;$('#bNext').disabled=i>=g.length-1}
 function norm(s){s.src??={};s.v??={};['ong','pk','chup','do'].forEach(k=>s[k]=Array.isArray(s[k])?s[k]:[]);/* đoạn nối tiếp mà bẻ góc thì là co, không phải chân nhánh */s.ong.forEach((o,i)=>{const p=s.ong[i-1];if(p&&num(o.n)==null&&o.dau==='Chân nhánh 90°'&&(!p.lo||p.lo==='Ống')&&o.h&&p.h&&o.h[0]!==p.h[0])o.dau='Co 90°'});return s}
-function use(s){if(DR&&cur.id!==s.id)bigFig(0);cur=norm(s);thu(xienNap);thu(bgLanh);thu(xienKM);try{localStorage.setItem(LSC,s.id)}catch(e){}render();fillPick()}
+function use(s){if(DR&&cur.id!==s.id)bigFig(0);cur=norm(s);thu(xienNap);thu(bgLanh);thu(xienKM);thu(xienDau);try{localStorage.setItem(LSC,s.id)}catch(e){}render();fillPick()}
 function step(d){const g=grp(),n=g[g.indexOf(cur)+d];if(n){sync();use(n);scrollTo(0,0)}}
 function mergeIn(rs){let n=0,last=null;rs.forEach(r=>{if(!REC_OK(r)||!r.id)return;norm(r);const i=L.findIndex(x=>x.id===r.id);if(i<0){L.push(r);n++;last=r}else if((r.updated||0)>(L[i].updated||0)){const c=L[i]===cur;L[i]=r;if(c)cur=r;n++;last=r}});return{n,last}}
 const emptyRec=r=>!has(r.ten)&&!has(r.ct)&&!Object.values(r.v).some(has)&&!TB_KEYS.some(k=>r[k].length);const TB_KEYS=['ong','pk','chup','do'];
