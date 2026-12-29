@@ -220,7 +220,7 @@ function mapD(s){const W=s.clientWidth,Hp=s.clientHeight;const A0=L.filter(r=>(r
  if(me_)h+=`<circle cx="${me_[0].toFixed(1)}" cy="${me_[1].toFixed(1)}" r="9" fill="${RED}" stroke="var(--bg)" stroke-width="2"/>`+T(me_[0]+(me_[0]>W*0.7?-13:13),me_[1]+4,cur.v.ma||cur.ten||'Đang mở',{w:800,c:RED,a:me_[0]>W*0.7?'end':'start'});
  h+=T(12,Hp-8,'Chạm vào chấm để mở'+(A0.length>P.length?' · '+(A0.length-P.length)+' ống thiếu hoặc sai toạ độ':''),{s:11,c:MUT})+T(W-14,20,'B ↑',{a:'end',s:12,c:MUT,w:700});s.innerHTML=h}
 // một phần vẽ hỏng thì các phần khác và thanh nút vẫn chạy; lỗi hiện thành dòng chữ để chụp gửi
-const BAN='v62';
+const BAN='v63';
 function loiBao(e){const m=(e&&e.message||String(e)).slice(0,160),t=(/(?:html|<anonymous>|srcdoc)[^\n]*?:(\d+:\d+)/.exec(e&&e.stack||'')||[])[1]||'';let b=$('#loiB');if(!b){b=document.createElement('button');b.type='button';b.id='loiB';b.onclick=()=>b.remove();document.body.append(b)}b.textContent=`App gặp lỗi (${BAN}${t?' · '+t:''}): ${m}. Chụp màn hình này gửi lại, chạm để ẩn.`}
 addEventListener('error',e=>{if(e.message&&!/ResizeObserver|Script error/.test(e.message))loiBao(e.error||e)});addEventListener('unhandledrejection',e=>{if(e.reason instanceof TypeError&&!/fetch|load|network/i.test(e.reason.message)||e.reason instanceof ReferenceError||e.reason instanceof RangeError)loiBao(e.reason)});
 const thu=f=>{try{f()}catch(e){console.error(e);loiBao(e)}};
@@ -1219,7 +1219,7 @@ function csKieu(k,u,t){if(!u&&/^nb\./.test(k))u=/\bmm\b/.test(t)?'mm':/\bm\b/.te
 function csDung(k){const q=/^ong\.\d+\.(\w+)$/.exec(k),c=new Map(),them=(v,w)=>{v=String(v??'').trim().replace('.',',');if(/^\d+(,\d+)?$/.test(v))c.set(v,(c.get(v)||0)+w)},M=r=>{if(q)(r.ong||[]).forEach(o=>{if(!(q[1]==='l'&&(o.ve||o.tt)))them(q[1]==='ng'?has(o.dx)&&o.l:o[q[1]],r===cur?100:1)});else if(/^v\./.test(k)&&r!==cur)them(get(r,k),1)};L.forEach(M);return[...c].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
 function csVe(){const B=$('#cs'),{el,k}=CS,v=el.value.trim(),x=num(v),so=/^-?\d*[.,]?\d*$/.test(v)&&x!=null,a=so?Math.abs(x):0,ng=Math.floor(a+1e-9),le=Math.round((a-ng)*100),b=(o,t,on,c='')=>`<button type="button" data-cs="${o}" class="${on?'on ':''}${c}">${t}</button>`,hang=(t,n,f)=>`<small>${t}</small><div class="csr">${Array.from({length:n},(_,i)=>f(i)).join('')}</div>`,ds=(t,A)=>A.length?`<small>${t}</small><div class="csl">${A.map(q=>b('='+q,q,so&&num(q)===x)).join('')}</div>`:'';
  const cs=(m,T)=>T.map(([n,p])=>hang(n,10,i=>b('d'+p+':'+i,i,so&&Math.floor(ng/p)%10===i))).join('');let h=ds('Số đã nhập trước đó',CS.dung);
- if(k==='m')h+=hang('Mét',20,i=>b('m:'+i,i,so&&ng===i))+hang('Lẻ, phần mười mét (10 cm)',10,i=>b('t:'+i,','+i,so&&Math.floor(le/10)===i))+hang('Lẻ thêm từng cm',10,i=>b('c:'+i,i,so&&le%10===i));
+ if(k==='m')h+=(m50=>hang('Mét',m50?50:20,i=>b('m:'+i,i,so&&ng===i))+(m50?'':`<div class="csl">${b('mo','20 tới 49 mét…')}</div>`))(CS.mo||ng>19||innerWidth>=700&&innerHeight>=800)+hang('Lẻ, phần mười mét (10 cm)',10,i=>b('t:'+i,','+i,so&&Math.floor(le/10)===i))+hang('Lẻ thêm từng cm',10,i=>b('c:'+i,i,so&&le%10===i));
  else if(k==='o')h+=ds('Cỡ thường gặp, mm',CSO.map(String).filter(q=>!CS.dung.includes(q)))+(CS.mo?cs(0,[['Nghìn',1000],['Trăm',100],['Chục',10],['Đơn vị',1]]):`<div class="csl">${b('mo','Cỡ khác…')}</div>`);
  else if(k==='hp')h+=ds('Cỡ thường gặp, HP',CSHP.filter(q=>!CS.dung.includes(q)));
  else if(k==='g')h+=ds('Góc thường gặp, độ',['15','30','45','60','75','90'].filter(q=>!CS.dung.includes(q)))+cs(0,[['Chục',10],['Đơn vị',1]]);
